@@ -1,0 +1,4 @@
+desktop/bin/
+desktop/lib/
+*.zip
+import-tmp.json
