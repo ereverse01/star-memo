@@ -399,11 +399,11 @@ body.tb-off #toolbar{display:none}
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
 
 <script src="config.js"></script>
-<script src="drive.js"></script>
+<script src="dropbox.js"></script>
 <script>
 'use strict';
 /* ============================================================
-   별메모장 — 기기에 먼저 저장(IndexedDB)하고, 내 구글 드라이브로 자동 동기화
+   별메모장 — 기기에 먼저 저장(IndexedDB)하고, 내 드롭박스로 자동 동기화
    ============================================================ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -532,7 +532,7 @@ function newNote(parentId = '', extra = {}) {
   return n;
 }
 
-// 드라이브에서 받은 페이지 반영 (무엇을 받을지는 drive.js 의 pull 이 정함)
+// 드라이브에서 받은 페이지 반영 (무엇을 받을지는 dropbox.js 의 pull 이 정함)
 function applyRemote(list) {
   let curChanged = false;
   for (const r of list) {
@@ -2250,7 +2250,7 @@ function openSettings() {
       <p id="setStatus"></p>
       ${S.user ? `<p>로그인한 계정: <b>${esc(S.user.email)}</b></p>
       <div class="btns"><button class="btn" id="sNow">지금 동기화</button><button class="btn" id="sOut">로그아웃</button></div>
-      <p>PC·휴대폰에서 같은 계정으로 로그인하면 메모가 자동으로 맞춰져요. 메모는 내 구글 드라이브에 저장돼요.</p>`
+      <p>PC·휴대폰에서 같은 계정으로 로그인하면 메모가 자동으로 맞춰져요. 메모는 내 드롭박스에 저장돼요.</p>`
       : `<div class="btns"><button class="btn primary" id="sLogin">로그인하고 동기화</button></div><p>지금은 이 기기에만 저장돼요.</p>`}
     </div>
     <div class="set-sec"><h4>🎨 화면</h4>

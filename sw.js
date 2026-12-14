@@ -1,6 +1,6 @@
 // 별메모장 — 오프라인에서도 열리도록 앱 파일을 저장해 둡니다.
-const CACHE = 'smemo-v1';
-const ASSETS = ['./', './index.html', './config.js', './drive.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
+const CACHE = 'smemo-v2';
+const ASSETS = ['./', './index.html', './config.js', './dropbox.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

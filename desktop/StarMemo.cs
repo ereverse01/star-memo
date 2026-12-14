@@ -404,7 +404,7 @@ class MemoForm : Form
             else if (m == "zoom:-") web.ZoomFactor = Math.Max(0.25, Math.Round(web.ZoomFactor / 1.1, 2));
             else if (m == "zoom:0") web.ZoomFactor = 1;
             else if (m == "loginstart") StartLogin();
-            else if (m.StartsWith("openlogin:https://accounts.google.com/")) OpenExternal(m.Substring(10));
+            else if (m.StartsWith("openlogin:https://www.dropbox.com/")) OpenExternal(m.Substring(10));
             else if (m.StartsWith("hotkey:")) ChangeHotkey(m.Substring(7));
             else if (m.StartsWith("newwin:")) MemoApp.Current.OpenNew(m.Substring(7));
             else if (m.StartsWith("open:")) OpenFile(m.Substring(5));

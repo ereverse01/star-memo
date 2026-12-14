@@ -4,7 +4,7 @@
 <body style="font-family:sans-serif;text-align:center;padding:60px 20px">
 <p id="msg">로그인 확인 중…</p>
 <script>
-// 구글 로그인 결과를 앱으로 넘깁니다. PC 프로그램은 이 컴퓨터 안(127.0.0.1)으로만 넘겨요.
+// 드롭박스 로그인 결과를 앱으로 넘깁니다. PC 프로그램은 이 컴퓨터 안(127.0.0.1)으로만 넘겨요.
 const q = location.search, state = new URLSearchParams(q).get('state') || '';
 const pc = /^pc\.(\d{4,5})\./.exec(state);
 history.replaceState(null, '', location.pathname);

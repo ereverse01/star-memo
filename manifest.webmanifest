@@ -1,7 +1,7 @@
 {
   "name": "별메모장",
   "short_name": "별메모장",
-  "description": "내 구글 드라이브에 저장하는 메모장",
+  "description": "내 드롭박스에 저장하는 메모장",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
