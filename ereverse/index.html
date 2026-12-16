@@ -160,6 +160,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--star)}
 .wbar{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
 .wbtn{border:1px solid var(--line);background:rgba(20,26,53,.9);color:var(--paper);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer}
 .wbtn:hover{background:#2a3566;color:var(--star);border-color:var(--star)}
+.wsay{position:absolute;transform:translate(-50%,-100%);pointer-events:none;max-width:min(78%,300px);font-family:var(--font-display);font-size:17px;line-height:1.35;text-align:center;color:#3a1530;background:#fffaf6;border:3px solid #f28aa0;border-radius:18px;padding:8px 14px;box-shadow:0 6px 22px rgba(0,0,0,.35);opacity:0;transition:opacity .3s;z-index:2}
+.wsay.on{opacity:1}
+.wsay::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-8px;border:8px solid transparent;border-top-color:#f28aa0;border-bottom:0}
 .whint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;font-family:var(--font-display);font-size:16px;color:var(--paper);background:rgba(20,26,53,.7);padding:8px 18px;border-radius:999px;pointer-events:none}
 
 .intro{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px;background:radial-gradient(120% 90% at 50% 20%,#2a3570 0%,var(--night) 60%,#0b0f22 100%)}
@@ -254,7 +257,7 @@ function newNick(taken){
 /* ---------- 상태 ---------- */
 const S={
   db:null,uid:null,teacher:false,canWrite:null,
-  tab:'city',loaded:{},timeout:false,intro:(function(){try{return sessionStorage.getItem('ereverse-intro')==='1';}catch(e){return false;}})(),
+  tab:'world',loaded:{},timeout:false,intro:(function(){try{return sessionStorage.getItem('ereverse-intro')==='1';}catch(e){return false;}})(),
   students:{},claims:{},posts:[],grants:[],lands:{},mySubs:{},
   subsAll:null,subsLoading:false,
   myTiles:null,tool:null,
@@ -307,7 +310,7 @@ function introHTML(){
 }
 function header(){
   const no=me(), st=no&&S.students[no];
-  const tabs=[['city','도시'],['world','세계지도'],['activity','활동 게시판'],['homework','과제 제출'],[S.teacher?'roster':'land',S.teacher?'시민 관리':'내 땅']];
+  const tabs=[['world','세계지도'],['city','도시'],['activity','활동 게시판'],['homework','과제 제출'],[S.teacher?'roster':'land',S.teacher?'시민 관리':'내 땅']];
   let who='';
   if(S.teacher)who='<div class="who"><div><b>선생님</b><small>도시 관리자</small></div></div>';
   else if(st){const opened=!!landOf(no);who='<div class="who">'+av(st.seed||st.nick,32,!opened)+'<div><b>'+esc(st.nick)+'</b><small>'+(opened?'시민':'땅을 기다리는 중')+'</small></div></div>';}
@@ -686,7 +689,7 @@ async function ensureWorld(){
     if(!window.EreverseWorld)await loadScript('world.js');
     worldHost=document.createElement('div');worldHost.className='worldhost';
     S.world=window.EreverseWorld.mount(worldHost,no=>{S.modal={type:'plot',no:no};render(true);})?'ready':'fail';
-  }catch(e){S.world='fail';}
+  }catch(e){S.world='fail';console.error('world',e&&e.message||e);}
   render(true);
 }
 function citizenList(){

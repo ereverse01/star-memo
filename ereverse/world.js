@@ -13,7 +13,8 @@ const COLS = 8, GX = 0.9, GZ = 0.95;
 
 let host, renderer, scene, camera, controls, world, ro;
 let built = false, running = false, raf = 0, onPick = null;
-let HOUSE, TREE;
+let HOUSE, TREE, ship, shipIre, updateShip = null, shipGoTo = null, pauseShift = null, bubble = null, pausedAt = 0;
+const say = { text: "", until: 0 };
 let citizens = [], sig = "", cityGroup = null, hover = null, tip, labelEls = {}, frameN = 0;
 const updaters = [];
 const contGroups = {};
@@ -285,6 +286,151 @@ function build() {
 
   /* 시민의 집을 세울 때 쓰는 땅 높이 */
   HOUSE = house; TREE = tree;
+  function smoothen(root) {
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry, q = g.parameters || {}; let n = null;
+      if (g.type === "SphereGeometry") n = new THREE.SphereGeometry(q.radius, Math.max(q.widthSegments, 40), Math.max(q.heightSegments, 28), q.phiStart, q.phiLength, q.thetaStart, q.thetaLength);
+      else if (g.type === "CylinderGeometry") n = new THREE.CylinderGeometry(q.radiusTop, q.radiusBottom, q.height, Math.max(q.radialSegments, 32), q.heightSegments, q.openEnded, q.thetaStart, q.thetaLength);
+      else if (g.type === "ConeGeometry") n = new THREE.ConeGeometry(q.radius, q.height, Math.max(q.radialSegments, 32), q.heightSegments, q.openEnded, q.thetaStart, q.thetaLength);
+      else if (g.type === "TorusGeometry") n = new THREE.TorusGeometry(q.radius, q.tube, Math.max(q.radialSegments, 16), Math.max(q.tubularSegments, 64), q.arc);
+      else if (g.type === "CircleGeometry") n = new THREE.CircleGeometry(q.radius, Math.max(q.segments, 64), q.thetaStart, q.thetaLength);
+      if (n) o.geometry = n;
+      if (o.material && o.material.flatShading) { o.material = o.material.clone(); o.material.flatShading = false; o.material.needsUpdate = true; }
+    });
+  }
+  function makeIre() {
+    const fig = new THREE.Group();
+    const skin = M(0xf6d2b8), hair = M(0x3b2618), dress = M(0xe87a6a), top = M(0xf59ac0), shoe = M(0x1e2440);
+    const jeans = M(0x3f6aa8), seam = M(0x2c4d80);
+    const legL = new THREE.Group(), legR = new THREE.Group(); legL.position.set(-0.055, 0.56, 0); legR.position.set(0.055, 0.56, 0); fig.add(legL, legR);
+    [legL, legR].forEach(l => { l.add(mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.5, 8), jeans, 0, -0.25, 0)); l.add(mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.03, 8), seam, 0, -0.47, 0)); l.add(mesh(new THREE.BoxGeometry(0.08, 0.05, 0.13), shoe, 0, -0.52, 0.025)); });
+    fig.add(mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.13, 10), jeans, 0, 0.6, 0));
+    fig.add(mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.025, 10), M(0x6b4a2a), 0, 0.665, 0));
+    fig.add(mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.24, 10), top, 0, 0.8, 0));
+    const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-0.13, 0.9, 0); armR.position.set(0.13, 0.9, 0); fig.add(armL, armR);
+    [armL, armR].forEach((a, i) => { a.add(mesh(new THREE.CylinderGeometry(0.032, 0.03, 0.3, 6), top, 0, -0.15, 0)); a.add(mesh(new THREE.SphereGeometry(0.035, 6, 5), skin, 0, -0.31, 0)); a.rotation.z = i ? -0.15 : 0.15; });
+    fig.add(mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.06, 6), skin, 0, 0.95, 0));
+    fig.add(mesh(new THREE.SphereGeometry(0.14, 14, 10), skin, 0, 1.08, 0));
+    const hr = mesh(new THREE.SphereGeometry(0.155, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.3), hair, 0, 1.1, -0.015); fig.add(hr);
+    fig.add(mesh(new THREE.SphereGeometry(0.155, 14, 10, Math.PI, Math.PI, 0, Math.PI * 0.62), hair, 0, 1.1, -0.015));
+    fig.add(mesh(new THREE.CylinderGeometry(0.155, 0.165, 0.17, 14, 1, true, Math.PI / 2, Math.PI), hair, 0, 1.03, -0.03));
+    [-1, 1].forEach(sd => { const lock = mesh(new THREE.BoxGeometry(0.05, 0.26, 0.12), hair, sd * 0.14, 0.98, -0.02); lock.rotation.z = sd * 0.08; fig.add(lock); });
+    fig.add(mesh(new THREE.BoxGeometry(0.3, 0.24, 0.05), hair, 0, 1.0, -0.15));
+    const bang = mesh(new THREE.BoxGeometry(0.24, 0.05, 0.05), hair, 0, 1.17, 0.1); bang.rotation.x = -0.4; fig.add(bang);
+    fig.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), hair, 0, 1.12, -0.16)); // bun
+    [-0.05, 0.05].forEach(x => fig.add(mesh(new THREE.SphereGeometry(0.016, 6, 5), M(0x1e2440), x, 1.09, 0.13)));
+    [-0.08, 0.08].forEach(x => fig.add(mesh(new THREE.SphereGeometry(0.022, 6, 5), M(0xf4a0a0), x, 1.05, 0.115)));
+    // backpack: a round white tabby-cat face with a red bow tie (original design)
+    const pack = new THREE.Group(); pack.position.set(0, 0.78, -0.17); fig.add(pack);
+    const white = M(0xfdfcf8), black = M(0x1e2440), red = M(0xe03a3e);
+    pack.add(mesh(new THREE.BoxGeometry(0.3, 0.32, 0.12), M(0xf3efe6), 0, -0.02, 0.02));
+    const face = mesh(new THREE.SphereGeometry(0.19, 16, 12), white, 0, 0.02, -0.06); face.scale.set(1.12, 0.92, 0.6); pack.add(face);
+    [-1, 1].forEach(s => { const ear = mesh(new THREE.ConeGeometry(0.065, 0.11, 8), white, s * 0.12, 0.2, -0.06); ear.rotation.z = -s * 0.35; pack.add(ear);
+      const inner = mesh(new THREE.ConeGeometry(0.035, 0.06, 8), M(0xf7b8c4), s * 0.12, 0.2, -0.085); inner.rotation.z = -s * 0.35; pack.add(inner); });
+    [-0.07, 0.07].forEach(x => { const e = mesh(new THREE.SphereGeometry(0.022, 8, 6), black, x, 0.03, -0.17); e.scale.set(1, 1.3, 0.6); pack.add(e); });
+    pack.add(mesh(new THREE.SphereGeometry(0.018, 8, 6), M(0xf28aa0), 0, -0.01, -0.175));
+    const mouth = mesh(new THREE.TorusGeometry(0.025, 0.006, 4, 10, Math.PI), black, 0, -0.03, -0.17); mouth.rotation.z = Math.PI; pack.add(mouth);
+    [-1, 1].forEach(s => [-0.025, 0.01].forEach(y => { const w = mesh(new THREE.BoxGeometry(0.09, 0.006, 0.006), black, s * 0.17, y, -0.14); w.rotation.z = s * y * 6; pack.add(w); }));
+    // tabby stripes on the forehead and a bow tie under the chin (original design)
+    [-0.04, 0, 0.04].forEach((x, i) => { const st = mesh(new THREE.BoxGeometry(0.018, 0.06 - (i % 2) * 0.015, 0.01), M(0x9aa0b4), x, 0.14, -0.155); st.rotation.x = -0.5; pack.add(st); });
+    const bow = new THREE.Group(); bow.position.set(0, -0.15, -0.12); pack.add(bow);
+    [-1, 1].forEach(s => { const lobe = mesh(new THREE.ConeGeometry(0.06, 0.1, 8), red, s * 0.055, 0, 0); lobe.rotation.z = s * Math.PI / 2; bow.add(lobe); });
+    bow.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), red, 0, 0, 0));
+    // straps
+    [-0.09, 0.09].forEach(x => fig.add(mesh(new THREE.BoxGeometry(0.035, 0.3, 0.02), M(0xe03a3e), x, 0.84, 0.1)));
+    smoothen(fig);
+    return { fig, legL, legR, armL, armR, pack };
+  }
+  
+
+  /* ---------- 이레의 우주선 ---------- */
+  const SHIP_S = 2.4;
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  ship = new THREE.Group(); scene.add(ship);
+  shipIre = makeIre();
+  const shipLights = [];
+  (function () {
+    const hull = new THREE.Mesh(new THREE.SphereGeometry(0.6, 36, 18), M(0xd9d3f7, { metalness: 0.55, roughness: 0.25 })); hull.scale.set(1, 0.26, 1); ship.add(hull);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 12), M(0x8b7fd6, { metalness: 0.5, roughness: 0.3 })); belly.scale.set(1, 0.35, 1); belly.position.y = -0.08; ship.add(belly);
+    const rimM = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.045, 10, 48), M(0xf28aa0, { emissive: 0xf28aa0, emissiveIntensity: 0.7, metalness: 0.3 })); rimM.rotation.x = Math.PI / 2; ship.add(rimM);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const l = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x5ff0d8 : 0xf6c945, emissive: i % 2 ? 0x5ff0d8 : 0xf6c945, emissiveIntensity: 1.5 })); l.position.set(Math.cos(a) * 0.6, 0.03, Math.sin(a) * 0.6); ship.add(l); shipLights.push(l); }
+    const jet = new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: 0x5ff0d8, transparent: true, opacity: 0.85, side: THREE.DoubleSide })); jet.rotation.x = Math.PI / 2; jet.position.y = -0.2; ship.add(jet);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.5, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0x5ff0d8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = -0.45; ship.add(beam);
+    const fig = shipIre.fig; fig.scale.setScalar(0.6); fig.position.y = 0.06; ship.add(fig);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.58, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xcdeeff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, depthWrite: false })); dome.position.y = 0.05; ship.add(dome);
+    smoothen(ship);
+    ship.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
+    ship.scale.setScalar(SHIP_S);
+  })();
+  ship.position.set(2.5, 3.2, 3.5);
+
+  /* 자동 운항: 대륙과 시민 집을 차례로 돌아다니며 인사한다 */
+  let leg = null, dwellUntil = 0, curKey = "class", queue = [];
+  const shipSayNow = (text, ms) => { say.text = text; say.until = performance.now() + ms; };
+  function slotPos(i, n) {
+    const rows = Math.max(1, Math.ceil(n / COLS));
+    return [(i % COLS - (COLS - 1) / 2) * GX, (Math.floor(i / COLS) - (rows - 1) / 2) * GZ];
+  }
+  function targets() {
+    const list = [
+      { key: "work", pos: new THREE.Vector3(-6.2, 2.8, 0.2), text: "여기는 업무 대륙이에요!" },
+      { key: "class", pos: new THREE.Vector3(6.2, 2.8, 0.2), text: "여기는 수업 대륙이에요. 우리 반 시민이 살아요!" }
+    ];
+    citizens.forEach((c, i) => {
+      if (!c.opened) return;
+      const [x, z] = slotPos(i, citizens.length);
+      list.push({ key: "c" + c.no, pos: new THREE.Vector3(6.2 + x, TOP + 1.9, 0.2 + z), text: c.nick + "의 마을이에요!" });
+    });
+    return list;
+  }
+  function launch(t) {
+    const now = performance.now(), from = ship.position.clone();
+    const mid = from.clone().lerp(t.pos, 0.5); mid.y += 1.8 + from.distanceTo(t.pos) * 0.12;
+    leg = { from, mid, to: t.pos.clone(), t0: now, ms: 2600 + from.distanceTo(t.pos) * 330, t };
+    curKey = t.key; say.until = 0;
+  }
+  shipGoTo = function (key) { const t = targets().find(x => x.key === key); if (t) { queue = [t]; dwellUntil = 0; if (leg) leg = null; launch(queue.shift()); } };
+  function nextTarget() {
+    if (queue.length) return queue.shift();
+    const all = targets().filter(t => t.key !== curKey);
+    if (!all.length) return null;
+    const cit = all.filter(t => t.key[0] === "c" && t.key !== "class");
+    const r = Math.random();
+    if (cit.length && r < 0.6) return cit[Math.floor(Math.random() * cit.length)];
+    const cont = all.filter(t => t.key === "work" || t.key === "class");
+    return (cont.length ? cont : all)[Math.floor(Math.random() * (cont.length ? cont.length : all.length))];
+  }
+  const bez = (a, m, b, e) => { const u = 1 - e; return new THREE.Vector3(u * u * a.x + 2 * u * e * m.x + e * e * b.x, u * u * a.y + 2 * u * e * m.y + e * e * b.y, u * u * a.z + 2 * u * e * m.z + e * e * b.z); };
+  const qLevel = new THREE.Quaternion(), eul = new THREE.Euler(), vtmp = new THREE.Vector3();
+  updateShip = function (t, now) {
+    if (leg) {
+      const k = Math.min(1, (now - leg.t0) / leg.ms), e = ease(k);
+      const pos = bez(leg.from, leg.mid, leg.to, e), ahead = bez(leg.from, leg.mid, leg.to, Math.min(1, e + 0.03));
+      ship.position.copy(pos);
+      if (ahead.distanceToSquared(pos) > 1e-6) ship.lookAt(ahead);
+      ship.rotateZ(0.25 * Math.sin(Math.PI * k));
+      if (k >= 1) { shipSayNow(leg.t.text, 4200); dwellUntil = now + 4600; leg = null; }
+    } else {
+      ship.position.y += 0.0035 * Math.sin(t * 2.2);
+      eul.set(0.05, Math.atan2(camera.position.x - ship.position.x, camera.position.z - ship.position.z), 0);
+      qLevel.setFromEuler(eul); ship.quaternion.slerp(qLevel, 0.06);
+      if (!reduce && now > dwellUntil) { const n = nextTarget(); if (n) launch(n); }
+    }
+    shipLights.forEach((l, i) => { l.material.emissiveIntensity = 0.6 + 1.4 * (0.5 + 0.5 * Math.sin(t * 5 - i * 0.8)); });
+    const talking = !leg && now < say.until;
+    shipIre.armR.rotation.z += ((talking ? 2.5 + 0.35 * Math.sin(t * 7) : -0.15) - shipIre.armR.rotation.z) * 0.2;
+    shipIre.legL.rotation.x = shipIre.legR.rotation.x = 0; shipIre.fig.position.y = 0.06 + 0.01 * Math.sin(t * 3);
+    if (bubble) {
+      if (bubble.textContent !== say.text && say.text) bubble.textContent = say.text;
+      bubble.classList.toggle("on", talking);
+      vtmp.copy(ship.position); vtmp.y += 1.1; vtmp.project(camera);
+      bubble.style.left = ((vtmp.x + 1) / 2 * host.clientWidth) + "px"; bubble.style.top = ((1 - vtmp.y) / 2 * host.clientHeight) + "px";
+    }
+  };
+  pauseShift = function (d) { if (leg) leg.t0 += d; dwellUntil += d; say.until += d; };
+  say.text = "안녕! 나는 이레야. 우주선으로 도시를 돌아보는 중이야."; say.until = performance.now() + 5000; dwellUntil = performance.now() + 5200;
+
 }
 
 /* ---------- 시민 집 ---------- */
@@ -328,13 +474,14 @@ function ui() {
     b.append(t, s); labels.appendChild(b); labelEls[id] = b;
   });
   tip = document.createElement("div"); tip.className = "wtip"; tip.hidden = true; host.appendChild(tip);
+  bubble = document.createElement("div"); bubble.className = "wsay"; host.appendChild(bubble);
   const bar = document.createElement("div"); bar.className = "wbar";
   [["all", "전체 보기"], ["class", "수업 대륙"], ["work", "업무 대륙"]].forEach(([k, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "wbtn"; b.textContent = label;
-    b.addEventListener("click", () => focus(k)); bar.appendChild(b);
+    b.addEventListener("click", () => { focus(k); if (k !== "all" && shipGoTo) shipGoTo(k); }); bar.appendChild(b);
   });
   host.appendChild(bar);
-  const hint = document.createElement("div"); hint.className = "whint"; hint.textContent = "끌어서 돌리고, 모아서 확대해 보세요. 집을 누르면 그 시민의 땅이 열려요.";
+  const hint = document.createElement("div"); hint.className = "whint"; hint.textContent = "끌어서 돌리고, 모아서 확대해 보세요. 집을 누르면 그 시민의 땅이 열려요. 우주선의 이레도 눌러 보세요.";
   host.appendChild(hint);
 }
 
@@ -365,6 +512,9 @@ function wire() {
     if (!down) return;
     const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
     if (moved > 6) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
+    if (ship && ray.intersectObject(ship, true).length) { say.text = "안녕! 나는 이레야. 같이 도시를 둘러볼래?"; say.until = performance.now() + 4000; return; }
     const no = pickAt(e); if (no && onPick) onPick(no);
   });
   el.addEventListener("pointermove", e => {
@@ -397,11 +547,12 @@ function frame(now) {
     if (k >= 1) tween = null;
   }
   if (!reduce) updaters.forEach(f => f(t));
+  if (updateShip) updateShip(t, now);
   controls.update();
   renderer.render(scene, camera);
   const w = host.clientWidth, h = host.clientHeight;
   Object.keys(labelEls).forEach(id => {
-    tmp.set(CONT[id].center[0], id === "class" ? 3.0 : 2.2, CONT[id].center[2]).project(camera);
+    tmp.set(CONT[id].center[0], id === "class" ? 4.8 : 4.0, CONT[id].center[2]).project(camera);
     const el = labelEls[id];
     el.style.opacity = tmp.z < 1 ? 1 : 0;
     el.style.left = ((tmp.x + 1) / 2 * w) + "px"; el.style.top = ((1 - tmp.y) / 2 * h) + "px";
@@ -440,8 +591,8 @@ window.EreverseWorld = {
     const s = JSON.stringify(list.map(c => [c.no, c.seed, c.opened, c.count]));
     citizens = list; if (s === sig) return; sig = s; rebuildCity();
   },
-  start() { if (!built || running) return; running = true; resize(); raf = requestAnimationFrame(frame); },
-  stop() { running = false; cancelAnimationFrame(raf); },
+  start() { if (!built || running) return; running = true; if (pausedAt && pauseShift) pauseShift(performance.now() - pausedAt); pausedAt = 0; resize(); raf = requestAnimationFrame(frame); },
+  stop() { if (running) pausedAt = performance.now(); running = false; cancelAnimationFrame(raf); },
   resize
 };
 })();
