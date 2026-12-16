@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ereverse</title>
-<meta name="claude:search" content="ereverse is a classroom web app where each student gets a random English nickname and an avatar and becomes a citizen of a shared city. The teacher posts activities and homework, students submit work, and the teacher hands out building materials that students use to build houses and shops on their own plot of land. Looks like a bright city-planning map with a grid of plots. Similar to a classroom reward game or a tiny city builder.">
+<title>eReverse</title>
+<meta name="claude:search" content="eReverse is a classroom web app where each student gets a random English nickname and an avatar and becomes a citizen of a shared city. The teacher posts activities and homework, students submit work, and the teacher hands out building materials that students use to build houses and shops on their own plot of land. Looks like a night-sky map with a grid of plots and a 3D floating-planet world map where each citizen's house stands. Similar to a classroom reward game or a tiny city builder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=Fredoka:wght@500..700&display=swap" rel="stylesheet">
@@ -146,6 +146,22 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--star)}
 .banner.warn{background:rgba(232,131,58,.16);border-left-color:var(--work)}
 .center{display:grid;place-items:center;padding:40px 0;color:var(--mist)}
 
+.worldslot{position:relative;height:clamp(420px,calc(100vh - 230px),760px);border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0b0f22;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.worldhost{position:absolute;inset:0}
+.worldhost canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.wlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wtag{position:absolute;transform:translate(-50%,-100%);border-radius:999px;padding:6px 18px;text-align:center;font-family:var(--font-display);box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;line-height:1.2}
+.wtag b{display:block;font-weight:400;font-size:19px}
+.wtag span{font-size:12px;font-family:var(--font-body)}
+.wtag.work{background:#f7d9b5;color:#a84e14}
+.wtag.class{background:#cbebe3;color:#17635a}
+.wtip{position:absolute;pointer-events:none;background:rgba(20,26,53,.94);border:1px solid rgba(255,255,255,.22);color:var(--paper);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;white-space:nowrap;z-index:3}
+.wtip[hidden]{display:none}
+.wbar{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
+.wbtn{border:1px solid var(--line);background:rgba(20,26,53,.9);color:var(--paper);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.wbtn:hover{background:#2a3566;color:var(--star);border-color:var(--star)}
+.whint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;font-family:var(--font-display);font-size:16px;color:var(--paper);background:rgba(20,26,53,.7);padding:8px 18px;border-radius:999px;pointer-events:none}
+
 .intro{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px;background:radial-gradient(120% 90% at 50% 20%,#2a3570 0%,var(--night) 60%,#0b0f22 100%)}
 .intro .kicker{font-size:16px;font-weight:500;letter-spacing:.1em;color:var(--star)}
 .intro h1{font-family:var(--font-latin);font-weight:700;font-size:clamp(40px,9vw,96px);line-height:1;text-shadow:0 6px 30px rgba(11,15,34,.6)}
@@ -282,19 +298,20 @@ function render(force){
   const y=window.scrollY;
   $app.innerHTML=header()+'<main>'+body()+'</main>'+(S.modal?modalHTML():'')+(S.intro?'':introHTML())+(S.toast?'<div class="toast" role="status">'+esc(S.toast)+'</div>':'');
   window.scrollTo(0,y);
+  syncWorld();
 }
 
 /* ---------- 화면 ---------- */
 function introHTML(){
-  return '<div class="intro" role="dialog" aria-modal="true" aria-label="ereverse 시작"><div class="kicker">시민이 되어 도시를 키워 보세요</div><h1>Welcome to <span>ereverse</span></h1><p>과제와 활동으로 재료를 모아 나만의 땅에 집을 지어요</p><button class="enter" data-act="enter" type="button">Into the World</button></div>';
+  return '<div class="intro" role="dialog" aria-modal="true" aria-label="eReverse 시작"><div class="kicker">시민이 되어 도시를 키워 보세요</div><h1>Welcome to <span>eReverse</span></h1><p>과제와 활동으로 재료를 모아 나만의 땅에 집을 지어요</p><button class="enter" data-act="enter" type="button">Into the World</button></div>';
 }
 function header(){
   const no=me(), st=no&&S.students[no];
-  const tabs=[['city','도시'],['activity','활동 게시판'],['homework','과제 제출'],[S.teacher?'roster':'land',S.teacher?'시민 관리':'내 땅']];
+  const tabs=[['city','도시'],['world','세계지도'],['activity','활동 게시판'],['homework','과제 제출'],[S.teacher?'roster':'land',S.teacher?'시민 관리':'내 땅']];
   let who='';
   if(S.teacher)who='<div class="who"><div><b>선생님</b><small>도시 관리자</small></div></div>';
   else if(st){const opened=!!landOf(no);who='<div class="who">'+av(st.seed||st.nick,32,!opened)+'<div><b>'+esc(st.nick)+'</b><small>'+(opened?'시민':'땅을 기다리는 중')+'</small></div></div>';}
-  return '<header class="top"><div class="top-in"><div class="brand"><b>e</b>reverse</div><nav class="tabs" aria-label="메뉴">'+
+  return '<header class="top"><div class="top-in"><div class="brand"><b>e</b>Reverse</div><nav class="tabs" aria-label="메뉴">'+
     tabs.map(t=>'<button class="tab" data-act="tab" data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>').join('')+
     '</nav>'+who+'</div></header>';
 }
@@ -303,6 +320,7 @@ function body(){
   if(!ready())return '<div class="center muted">'+(S.timeout?'데이터를 아직 불러오지 못했어요. 네트워크를 확인하고 잠시 기다려 주세요.':'도시를 불러오는 중…')+'</div>';
   let v='';
   if(S.tab==='city')v=cityView();
+  else if(S.tab==='world')v=worldView();
   else if(S.tab==='activity')v=boardView('activity');
   else if(S.tab==='homework')v=boardView('homework');
   else if(S.tab==='roster'&&S.teacher)v=rosterView();
@@ -320,12 +338,12 @@ function banners(){
 function cityView(){
   const list=roster();
   if(!list.length){
-    return '<div class="head"><div><h2>ereverse 도시</h2><p>아직 시민이 없어요.</p></div></div><div class="card">'+
+    return '<div class="head"><div><h2>eReverse 도시</h2><p>아직 시민이 없어요.</p></div></div><div class="card">'+
       (S.teacher?'<p>먼저 학번 명단을 등록하면 학생마다 영어 닉네임이 생기고 땅 번호가 정해져요.</p><div><button class="btn primary" data-act="tab" data-tab="roster">시민 명단 등록하기</button></div>':'<p>선생님이 시민 명단을 등록하면 이곳에 도시가 나타나요.</p>')+'</div>';
   }
   let opened=0,blds=0;
   for(const s of list){const l=landOf(s.no);if(l){opened++;blds+=count(l.tiles);}}
-  let h='<div class="head"><div><h2>ereverse 도시</h2><p>땅을 누르면 그 시민의 마을을 볼 수 있어요.</p></div></div>';
+  let h='<div class="head"><div><h2>eReverse 도시</h2><p>땅을 누르면 그 시민의 마을을 볼 수 있어요.</p></div></div>';
   h+='<div class="stats"><div class="stat"><b>'+list.length+'</b><span>시민</span></div><div class="stat"><b>'+opened+'</b><span>개척된 땅</span></div><div class="stat"><b>'+blds+'</b><span>지어진 건물</span></div></div>';
   h+=registerCard();
   h+='<div class="city">'+list.map(s=>{
@@ -466,7 +484,7 @@ function landView(){
   }
   const w=wallet(no), tiles=S.myTiles||l.tiles||{};
   let h='<div class="head"><div><h2>내 땅</h2><p>재료를 골라 땅에 건물을 지어 보세요. 철거하면 재료가 돌아와요.</p></div></div>';
-  if(S.celebrate)h+='<div class="banner"><b>아바타와 땅이 생겼어요!</b> 이제 나는 ereverse의 시민이에요. 과제와 활동으로 재료를 모아 도시를 키워 보세요.</div>';
+  if(S.celebrate)h+='<div class="banner"><b>아바타와 땅이 생겼어요!</b> 이제 나는 eReverse의 시민이에요. 과제와 활동으로 재료를 모아 도시를 키워 보세요.</div>';
   h+='<div class="row">'+av(st.seed||st.nick,56,false)+'<div class="grow"><h3>'+esc(st.nick)+'</h3><span class="muted small">땅 '+((st.plot||0)+1)+'번 · 건물 '+count(tiles)+'채</span></div></div>';
   h+='<div class="mats">'+MK.map(m=>'<span class="mat"><span class="sw" style="background:var(--m-'+m+')"></span>'+MATS[m]+' <b>'+w[m]+'</b></span>').join('')+'</div>';
   let grid='';
@@ -654,6 +672,41 @@ async function loadSubs(){
     }));
   }
   S.subsAll=out;S.subsLoading=false;render(true);
+}
+
+/* ---------- 세계지도 (3D) ---------- */
+let worldHost=null;
+function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error(src));document.head.appendChild(e);});}
+async function ensureWorld(){
+  if(S.world==='loading'||S.world==='ready'||S.world==='fail')return;
+  S.world='loading';
+  try{
+    if(!window.THREE)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+    if(!THREE.OrbitControls)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+    if(!window.EreverseWorld)await loadScript('world.js');
+    worldHost=document.createElement('div');worldHost.className='worldhost';
+    S.world=window.EreverseWorld.mount(worldHost,no=>{S.modal={type:'plot',no:no};render(true);})?'ready':'fail';
+  }catch(e){S.world='fail';}
+  render(true);
+}
+function citizenList(){
+  return roster().map(s=>{const l=landOf(s.no);return {no:s.no,nick:s.nick,seed:s.seed||s.nick,opened:!!l,count:l?count(tilesOf(s.no)):0};});
+}
+function worldView(){
+  const st=S.world;
+  return '<div class="head"><div><h2>세계지도</h2><p>수업 대륙에 우리 반 시민의 집이 모여 있어요.</p></div></div><div class="worldslot" id="wslot">'+
+    (st==='fail'?'<div class="center">이 기기에서는 3D 지도를 열 수 없어요. 도시 탭에서 땅을 볼 수 있어요.</div>':st==='ready'?'':'<div class="center">세계를 불러오는 중…</div>')+'</div>';
+}
+function syncWorld(){
+  const W=window.EreverseWorld;
+  if(S.tab==='world'){
+    if(!S.world)ensureWorld();
+    const slot=document.getElementById('wslot');
+    if(S.world==='ready'&&slot&&worldHost){
+      if(worldHost.parentNode!==slot)slot.appendChild(worldHost);
+      W.setCitizens(citizenList());W.start();
+    }
+  }else if(S.world==='ready'&&W)W.stop();
 }
 
 /* ---------- 이벤트 ---------- */
