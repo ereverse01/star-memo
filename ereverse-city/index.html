@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eReverse</title>
+<meta name="claude:search" content="eReverse is a classroom web app where each student gets a random English nickname and an avatar and becomes a citizen of a shared city. The teacher posts activities and homework, students submit work, and the teacher hands out building materials that students use to build houses and shops on their own plot of land. Looks like a night-sky map with a grid of plots and a 3D floating-planet world map where each citizen's house stands. Similar to a classroom reward game or a tiny city builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=Fredoka:wght@500..700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: ereverse night-sky look (navy gradient, cream text, star-yellow accent, glass cards, pill buttons). Home screen is a grid of land plots under a sticky pill tab bar. */
+:root{
+  --night:#141a35;
+  --night-2:#1f2850;
+  --paper:#fbf6ec;
+  --mist:#c9cde6;
+  --star:#f6c945;
+  --work:#e8833a;
+  --class:#2a9d8f;
+  --pink:#f28aa0;
+  --bg:#141a35;
+  --surface:rgba(20,26,53,.88);
+  --ink:#fbf6ec;
+  --muted:#c9cde6;
+  --line:rgba(255,255,255,.14);
+  --accent:#f6c945;
+  --accent-ink:#141a35;
+  --accent-soft:rgba(246,201,69,.14);
+  --danger:#ff9d8c;
+  --m-wood:#c98a4b;
+  --m-brick:#e0674f;
+  --m-glass:#5cc3e8;
+  --m-stone:#a3adb9;
+  --font-display:"Jua","Noto Sans KR",system-ui,sans-serif;
+  --font-body:"Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-latin:"Fredoka","Jua",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 90% at 50% 20%,#2a3570 0%,var(--night) 60%,#0b0f22 100%) fixed;background-color:var(--night);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;left:0;top:0;width:2px;height:2px;border-radius:50%;background:transparent;box-shadow:41vw 19vh rgba(201,205,230,.55),83vw 6vh rgba(255,255,255,.7),68vw 12vh rgba(201,205,230,.55),74vw 7vh rgba(246,201,69,.6),27vw 4vh rgba(255,255,255,.7),55vw 53vh rgba(255,255,255,.7),30vw 11vh rgba(246,201,69,.6),54vw 7vh rgba(246,201,69,.6),15vw 28vh rgba(246,201,69,.6),80vw 74vh rgba(255,255,255,.7),73vw 74vh rgba(201,205,230,.55),6vw 28vh rgba(255,255,255,.7),71vw 17vh rgba(201,205,230,.55),53vw 18vh rgba(246,201,69,.6),15vw 73vh rgba(201,205,230,.55),71vw 87vh rgba(255,255,255,.7),13vw 74vh rgba(246,201,69,.6),81vw 24vh rgba(201,205,230,.55),12vw 70vh rgba(246,201,69,.6),8vw 72vh rgba(255,255,255,.7),79vw 26vh rgba(201,205,230,.55),87vw 68vh rgba(201,205,230,.55),99vw 40vh rgba(201,205,230,.55),74vw 58vh rgba(201,205,230,.55),38vw 31vh rgba(255,255,255,.7),89vw 99vh rgba(255,255,255,.7),10vw 73vh rgba(201,205,230,.55),67vw 63vh rgba(201,205,230,.55),93vw 57vh rgba(201,205,230,.55),77vw 9vh rgba(255,255,255,.7),65vw 53vh rgba(255,255,255,.7),96vw 43vh rgba(255,255,255,.7),62vw 53vh rgba(255,255,255,.7),85vw 9vh rgba(246,201,69,.6),73vw 40vh rgba(201,205,230,.55),88vw 44vh rgba(246,201,69,.6),63vw 74vh rgba(201,205,230,.55),8vw 11vh rgba(201,205,230,.55),60vw 89vh rgba(246,201,69,.6),8vw 7vh rgba(246,201,69,.6),89vw 39vh rgba(246,201,69,.6),73vw 87vh rgba(201,205,230,.55),36vw 91vh rgba(201,205,230,.55),85vw 44vh rgba(255,255,255,.7),59vw 45vh rgba(255,255,255,.7),78vw 14vh rgba(201,205,230,.55),7vw 27vh rgba(201,205,230,.55),16vw 94vh rgba(255,255,255,.7),50vw 50vh rgba(201,205,230,.55),10vw 21vh rgba(201,205,230,.55),51vw 70vh rgba(201,205,230,.55),17vw 55vh rgba(246,201,69,.6),35vw 90vh rgba(201,205,230,.55),45vw 87vh rgba(201,205,230,.55),29vw 19vh rgba(255,255,255,.7),22vw 19vh rgba(255,255,255,.7),84vw 29vh rgba(255,255,255,.7),62vw 75vh rgba(255,255,255,.7),33vw 36vh rgba(255,255,255,.7),18vw 53vh rgba(246,201,69,.6),47vw 78vh rgba(246,201,69,.6),40vw 16vh rgba(246,201,69,.6),65vw 79vh rgba(246,201,69,.6),86vw 94vh rgba(255,255,255,.7),58vw 99vh rgba(246,201,69,.6),71vw 50vh rgba(201,205,230,.55),51vw 50vh rgba(255,255,255,.7),61vw 81vh rgba(201,205,230,.55),7vw 24vh rgba(255,255,255,.7),26vw 56vh rgba(255,255,255,.7);pointer-events:none;z-index:0}
+#app{position:relative;z-index:1}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;margin:0;text-wrap:balance;letter-spacing:.01em}
+h2{font-size:34px;line-height:1.15}
+h3{font-size:21px;color:var(--star)}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:20;background:rgba(20,26,53,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-family:var(--font-latin);font-weight:700;font-size:24px;color:var(--paper);letter-spacing:.01em;line-height:1}
+.brand b{color:var(--work);font-weight:700}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px}
+.tab{border:1px solid var(--line);background:rgba(20,26,53,.94);padding:7px 16px;border-radius:999px;cursor:pointer;color:var(--paper);font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tab[aria-current="page"]{color:var(--star);border-color:var(--star);background:#2a3566}
+.tab:hover{background:#2a3566;color:var(--star)}
+.who{display:flex;align-items:center;gap:8px;font-weight:700}
+.who .av{width:34px;height:34px}
+.who small{display:block;color:var(--mist);font-weight:400;line-height:1.2}
+
+main{max-width:1040px;margin:0 auto;padding:22px 16px 64px;display:flex;flex-direction:column;gap:20px;position:relative;z-index:1}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.head p{color:var(--mist);margin-top:4px}
+.card{background:var(--surface);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.muted{color:var(--mist)}
+.small{font-size:13px}
+.btn{border:0;background:rgba(255,255,255,.1);color:var(--paper);border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:700;font-size:14px}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn.primary{background:var(--star);color:var(--night)}
+.btn.primary:hover{background:#ffd968}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+input[type=text],input[type=date],input[type=password],textarea{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 13px;color:var(--paper)}
+input::placeholder,textarea::placeholder{color:rgba(201,205,230,.55)}
+input[type=date]{color-scheme:dark}
+textarea{min-height:96px;resize:vertical}
+label{font-weight:700;font-size:13px;color:var(--mist);display:block;margin-bottom:4px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--star)}
+.field{display:flex;flex-direction:column}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:13px;background:rgba(42,157,143,.22);color:#9fdcd3;font-weight:700}
+.chip.gray{background:rgba(255,255,255,.1);color:var(--mist)}
+.chip.warn{background:rgba(232,131,58,.22);color:#ffc999}
+.sw{width:12px;height:12px;border-radius:4px;display:inline-block;flex:none}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 18px}
+.stat b{display:block;font-family:var(--font-latin);font-weight:700;font-size:34px;line-height:1.1;color:var(--star);font-variant-numeric:tabular-nums}
+.stat span{color:var(--mist);font-size:13px}
+
+.city{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.plot{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:10px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;width:100%;box-shadow:0 12px 28px rgba(0,0,0,.28)}
+.plot:hover{border-color:var(--star)}
+.plot .map{aspect-ratio:1;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.05);display:grid;place-items:center}
+.plot .map svg{width:100%;height:100%;display:block}
+.plot .empty{color:var(--mist);font-size:13px;text-align:center;padding:12px}
+.plot .meta{display:flex;align-items:center;gap:8px;padding:0 4px 2px}
+.plot .meta b{display:block;line-height:1.2;font-family:var(--font-latin);font-weight:600;font-size:17px;color:var(--paper)}
+.av{border-radius:50%;overflow:hidden;flex:none;display:block;border:2px solid var(--paper)}
+.av svg{display:block;width:100%;height:100%}
+
+.mats{display:flex;gap:8px;flex-wrap:wrap}
+.mat{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-variant-numeric:tabular-nums}
+.mat b{font-family:var(--font-latin);font-weight:700;font-size:20px;line-height:1;color:var(--star)}
+
+.land-wrap{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.land-wrap{grid-template-columns:minmax(0,1fr)}}
+.grid8{display:grid;grid-template-columns:repeat(8,1fr);border:3px solid var(--paper);border-radius:14px;overflow:hidden;background:#8aca86;aspect-ratio:1;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.tile{padding:0;border:0;background:none;cursor:pointer;aspect-ratio:1;min-width:0;outline-offset:-3px}
+.tile svg{display:block;width:100%;height:100%}
+.tile:hover svg{filter:brightness(1.15)}
+.palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tool{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.06);border:2px solid transparent;border-radius:14px;padding:6px 8px;cursor:pointer;color:var(--paper)}
+.tool:hover{background:rgba(255,255,255,.12)}
+.tool[aria-pressed="true"]{border-color:var(--star);background:var(--accent-soft)}
+.tool[disabled]{opacity:.45;cursor:not-allowed}
+.tool svg{width:38px;height:38px;flex:none;border-radius:8px;background:#8aca86}
+.tool b{display:block;line-height:1.25}
+.cost{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mist)}
+.cost i{font-style:normal;display:inline-flex;align-items:center;gap:3px}
+.cost i.lack{color:var(--danger);font-weight:700}
+
+.post{display:flex;flex-direction:column;gap:8px}
+.post .body{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--paper)}
+.post .body a,.sub-text a{color:var(--star)}
+.post-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.list{display:flex;flex-direction:column;gap:14px}
+.item{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.item:first-child{border-top:0;padding-top:0}
+.pack{display:flex;gap:8px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border-radius:12px;padding:4px 8px;font-weight:700}
+.step .sb{border:0;background:rgba(255,255,255,.14);color:var(--paper);width:26px;height:26px;border-radius:8px;cursor:pointer;line-height:1;font-size:16px}
+.step .sb:hover{background:var(--star);color:var(--night)}
+.step output{min-width:18px;text-align:center;font-family:var(--font-latin);font-weight:700;font-variant-numeric:tabular-nums}
+.sub-text{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.modal{position:fixed;inset:0;background:rgba(11,15,34,.72);backdrop-filter:blur(4px);z-index:50;display:grid;place-items:center;padding:16px;overflow:auto}
+.modal .card{max-width:480px;width:100%;background:rgba(20,26,53,.96)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(20,26,53,.94);color:var(--paper);border:1px solid rgba(255,255,255,.22);padding:10px 22px;border-radius:999px;z-index:70;max-width:90vw;font-family:var(--font-display);font-size:17px;box-shadow:0 6px 22px rgba(0,0,0,.4)}
+.banner{border-radius:12px;padding:12px 16px;background:rgba(246,201,69,.1);border-left:4px solid var(--star);color:var(--paper)}
+.banner.warn{background:rgba(232,131,58,.16);border-left-color:var(--work)}
+.center{display:grid;place-items:center;padding:40px 0;color:var(--mist)}
+
+.worldslot{position:relative;height:clamp(420px,calc(100vh - 230px),760px);border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0b0f22;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.worldhost{position:absolute;inset:0}
+.worldhost canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.wlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wtag{position:absolute;transform:translate(-50%,-100%);border-radius:999px;padding:6px 18px;text-align:center;font-family:var(--font-display);box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;line-height:1.2}
+.wtag b{display:block;font-weight:400;font-size:19px}
+.wtag span{font-size:12px;font-family:var(--font-body)}
+.wtag.work{background:#f7d9b5;color:#a84e14}
+.wtag.class{background:#cbebe3;color:#17635a}
+.wtip{position:absolute;pointer-events:none;background:rgba(20,26,53,.94);border:1px solid rgba(255,255,255,.22);color:var(--paper);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;white-space:nowrap;z-index:3}
+.wtip[hidden]{display:none}
+.wbar{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
+.wbtn{border:1px solid var(--line);background:rgba(20,26,53,.9);color:var(--paper);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.wbtn:hover{background:#2a3566;color:var(--star);border-color:var(--star)}
+.wsay{position:absolute;transform:translate(-50%,-100%);pointer-events:none;max-width:min(78%,300px);font-family:var(--font-display);font-size:17px;line-height:1.35;text-align:center;color:#3a1530;background:#fffaf6;border:3px solid #f28aa0;border-radius:18px;padding:8px 14px;box-shadow:0 6px 22px rgba(0,0,0,.35);opacity:0;transition:opacity .3s;z-index:2}
+.wsay.on{opacity:1}
+.wsay::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-8px;border:8px solid transparent;border-top-color:#f28aa0;border-bottom:0}
+.whint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;font-family:var(--font-display);font-size:16px;color:var(--paper);background:rgba(20,26,53,.7);padding:8px 18px;border-radius:999px;pointer-events:none}
+
+.intro{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px;background:radial-gradient(120% 90% at 50% 20%,#2a3570 0%,var(--night) 60%,#0b0f22 100%)}
+.intro .kicker{font-size:16px;font-weight:500;letter-spacing:.1em;color:var(--star)}
+.intro h1{font-family:var(--font-latin);font-weight:700;font-size:clamp(40px,9vw,96px);line-height:1;text-shadow:0 6px 30px rgba(11,15,34,.6)}
+.intro h1 span{color:var(--work)}
+.intro p{font-family:var(--font-display);font-size:clamp(18px,2.4vw,26px);color:var(--mist)}
+.enter{font-family:var(--font-latin);font-weight:700;font-size:26px;color:var(--night);background:var(--star);border:0;border-radius:999px;padding:14px 34px;cursor:pointer;animation:pulse 2.2s ease-out infinite}
+.enter:hover{background:#ffd968}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(246,201,69,.55)}100%{box-shadow:0 0 0 22px rgba(246,201,69,0)}}
+@media (prefers-reduced-motion:reduce){.enter{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="core.js"></script>
+<script src="local.js"></script>
+<script>
+(function(){
+"use strict";
+/* 구글 시트 연결: Apps Script 웹 앱 주소(…/exec)를 넣으세요. 비워 두면 이 기기에서만 저장되는 연습 모드예요. */
+const SHEET_URL = "";
+const $app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify=s=>esc(s).replace(/https:\/\/[^\s<]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
+
+/* ---------- 재료와 건물 ---------- */
+const MK=['wood','brick','glass','stone'];
+const MATS={wood:'목재',brick:'벽돌',glass:'유리',stone:'돌'};
+const BUILD={
+  road:{n:'길',cost:{stone:1}},
+  garden:{n:'정원수',cost:{wood:1}},
+  cabin:{n:'오두막',cost:{wood:3}},
+  house:{n:'집',cost:{wood:2,brick:3}},
+  shop:{n:'상점',cost:{brick:4,glass:2}},
+  school:{n:'학교',cost:{brick:5,glass:3,stone:2}},
+  fountain:{n:'분수',cost:{stone:4,glass:1}},
+  tower:{n:'타워',cost:{stone:6,glass:4,brick:4}}
+};
+const PRESETS=[['참여',{wood:2}],['우수',{wood:2,brick:2}],['최우수',{wood:3,brick:3,glass:2,stone:1}]];
+const ART={
+  road:'<rect width="40" height="40" fill="#8d969b"/><rect x="18" y="4" width="4" height="10" rx="1" fill="#e9edf0"/><rect x="18" y="26" width="4" height="10" rx="1" fill="#e9edf0"/>',
+  garden:'<rect x="18" y="22" width="4" height="13" fill="#7a4e2b"/><circle cx="20" cy="17" r="11" fill="#2e8b4f"/><circle cx="15" cy="20" r="6" fill="#3aa35f"/><circle cx="25" cy="13" r="5" fill="#49b86e"/>',
+  cabin:'<rect x="8" y="19" width="24" height="16" fill="#b87f45"/><polygon points="5,20 20,7 35,20" fill="#7d4b2a"/><rect x="17" y="26" width="7" height="9" fill="#4b2e1a"/>',
+  house:'<rect x="7" y="19" width="26" height="16" fill="#cf5b44"/><polygon points="4,20 20,6 36,20" fill="#4a5568"/><rect x="17" y="25" width="7" height="10" fill="#3b2a22"/><rect x="10" y="23" width="5" height="5" fill="#bfe6f5"/><rect x="26" y="23" width="5" height="5" fill="#bfe6f5"/>',
+  shop:'<rect x="5" y="16" width="30" height="19" fill="#e8d9b5"/><path d="M3 16 L5 8 H35 L37 16Z" fill="#2f7fc1"/><rect x="11" y="8" width="4" height="8" fill="#fff" opacity=".85"/><rect x="19" y="8" width="4" height="8" fill="#fff" opacity=".85"/><rect x="27" y="8" width="4" height="8" fill="#fff" opacity=".85"/><rect x="8" y="21" width="12" height="9" fill="#bfe6f5"/><rect x="24" y="22" width="8" height="13" fill="#6b4a2c"/>',
+  school:'<rect x="4" y="17" width="32" height="18" fill="#e6c97a"/><polygon points="3,18 20,8 37,18" fill="#a2452f"/><circle cx="20" cy="15" r="3" fill="#fff"/><rect x="17" y="25" width="6" height="10" fill="#5b3a20"/><rect x="7" y="22" width="6" height="6" fill="#bfe6f5"/><rect x="27" y="22" width="6" height="6" fill="#bfe6f5"/><rect x="19.5" y="1" width="1.5" height="8" fill="#444"/><polygon points="21,1 28,3.5 21,6" fill="#e04b4b"/>',
+  fountain:'<ellipse cx="20" cy="27" rx="15" ry="9" fill="#9aa4ad"/><ellipse cx="20" cy="26" rx="12" ry="7" fill="#6fc3e8"/><rect x="18.5" y="12" width="3" height="14" fill="#c9d1d8"/><path d="M20 10 Q13 14 11 24 M20 10 Q27 14 29 24" stroke="#bfe9fb" stroke-width="2" fill="none"/>',
+  tower:'<rect x="11" y="6" width="18" height="30" fill="#5d7388"/><rect x="9" y="4" width="22" height="4" fill="#3f5366"/><rect x="14" y="11" width="5" height="5" fill="#a9dcf5"/><rect x="22" y="11" width="5" height="5" fill="#a9dcf5"/><rect x="14" y="19" width="5" height="5" fill="#a9dcf5"/><rect x="22" y="19" width="5" height="5" fill="#a9dcf5"/><rect x="17" y="29" width="6" height="7" fill="#2a3946"/>'
+};
+const ground=(r,c)=>'<rect width="40" height="40" fill="'+(((r+c)%2)?'#93d28e':'#8aca86')+'"/>';
+const tileSVG=(t,r,c)=>'<svg viewBox="0 0 40 40" aria-hidden="true">'+ground(r,c)+(ART[t]||'')+'</svg>';
+function landSVG(tiles,label){
+  let g='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const t=tiles&&tiles[r+','+c];
+    g+='<g transform="translate('+c*40+' '+r*40+')">'+ground(r,c)+(ART[t]||'')+'</g>';
+  }
+  return '<svg viewBox="0 0 320 320" role="img" aria-label="'+esc(label||'땅')+'">'+g+'</svg>';
+}
+
+/* ---------- 아바타와 닉네임 ---------- */
+function h32(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function avatarSVG(seed){
+  const R=i=>h32(seed+':'+i);
+  const pick=(a,i)=>a[R(i)%a.length];
+  const bg=pick(['#cfe8ff','#ffe3c2','#e1f3d1','#f6d6ea','#fff1b8','#d9d7f7','#c9efe9'],1);
+  const skin=pick(['#f6d3b4','#e9b88f','#c98f63','#8d5a3a','#f1c9a5'],2);
+  const hair=pick(['#2b1d14','#5a3a22','#c58b3a','#171717','#8a3b2a','#6c6f78'],3);
+  const shirt=pick(['#d95f4b','#3f7fc4','#2e9d6b','#e0a82f','#7b5bc4','#e17aa5'],4);
+  const style=R(5)%4, glasses=R(6)%3===0;
+  let s='<circle cx="32" cy="32" r="32" fill="'+bg+'"/>';
+  if(style===1)s+='<rect x="18" y="16" width="28" height="31" rx="12" fill="'+hair+'"/>';
+  s+='<path d="M10 66 C10 49 22 45 32 45 C42 45 54 49 54 66Z" fill="'+shirt+'"/>';
+  s+='<rect x="28" y="38" width="8" height="9" fill="'+skin+'"/><ellipse cx="32" cy="29" rx="12" ry="13" fill="'+skin+'"/>';
+  if(style===0||style===2)s+='<path d="M19 29 C17 12 47 12 45 29 C41 21 23 21 19 29Z" fill="'+hair+'"/>';
+  if(style===1)s+='<path d="M19 28 C19 13 45 13 45 28 C40 22 24 22 19 28Z" fill="'+hair+'"/>';
+  if(style===2)s+='<circle cx="32" cy="11" r="6" fill="'+hair+'"/>';
+  if(style===3)s+='<path d="M19 26 C19 11 45 11 45 26Z" fill="'+shirt+'"/><rect x="16" y="25" width="32" height="4" rx="2" fill="'+shirt+'"/>';
+  s+='<circle cx="27" cy="31" r="1.8" fill="#1d1d1d"/><circle cx="37" cy="31" r="1.8" fill="#1d1d1d"/><path d="M28 37 Q32 40 36 37" stroke="#7a3b2e" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  if(glasses)s+='<circle cx="27" cy="31" r="4.6" fill="none" stroke="#222" stroke-width="1.3"/><circle cx="37" cy="31" r="4.6" fill="none" stroke="#222" stroke-width="1.3"/><path d="M31.6 31h.8" stroke="#222" stroke-width="1.3"/>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+s+'</svg>';
+}
+const ghostSVG='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="var(--line)"/><circle cx="32" cy="26" r="10" fill="var(--muted)" opacity=".45"/><path d="M12 66 C12 49 22 43 32 43 C42 43 52 49 52 66Z" fill="var(--muted)" opacity=".45"/></svg>';
+const av=(seed,px,ghost)=>'<span class="av" style="width:'+px+'px;height:'+px+'px">'+(ghost?ghostSVG:avatarSVG(seed))+'</span>';
+const ADJ=['Brave','Swift','Calm','Bright','Clever','Gentle','Happy','Lucky','Mighty','Quiet','Rapid','Sunny','Witty','Zesty','Bold','Cosmic','Dapper','Eager','Fuzzy','Jolly','Keen','Lively','Merry','Noble','Plucky'];
+const ANI=['Otter','Fox','Panda','Falcon','Koala','Lynx','Heron','Badger','Dolphin','Gecko','Hawk','Ibis','Jaguar','Kiwi','Lemur','Marten','Newt','Owl','Pika','Quokka','Raven','Seal','Tapir','Urchin','Wren'];
+function newNick(taken){
+  for(let i=0;i<2000;i++){
+    const n=ADJ[Math.floor(Math.random()*ADJ.length)]+ANI[Math.floor(Math.random()*ANI.length)];
+    if(!taken.has(n))return n;
+  }
+  return 'Citizen'+Math.floor(Math.random()*9000+1000);
+}
+
+/* ---------- 상태 ---------- */
+const S={
+  cred:null,role:'guest',me:null,teacher:false,v:null,
+  tab:'world',loaded:{},timeout:false,offline:false,err:'',intro:(function(){try{return sessionStorage.getItem('ereverse-intro')==='1';}catch(e){return false;}})(),
+  students:{},posts:[],grants:[],lands:{},mySubs:{},subsAll:{},
+  myTiles:null,tool:null,
+  draft:{},packs:{},sel:{},editing:{},openPost:null,openGrant:null,
+  modal:null,toast:'',busy:false,landSeen:null,celebrate:false,dirty:false
+};
+const ready=()=>!!S.loaded.data;
+const me=()=>S.me;
+const roster=()=>Object.values(S.students).sort((a,b)=>(a.plot||0)-(b.plot||0));
+const fmt=ms=>ms?new Date(ms).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+function tilesOf(no){
+  if(no===S.me&&S.myTiles)return S.myTiles;
+  return (S.lands[no]&&S.lands[no].tiles)||{};
+}
+function wallet(no){
+  const w={wood:0,brick:0,glass:0,stone:0};
+  for(const g of S.grants){if(g.no===no)for(const k of MK)w[k]+=(g.items&&g.items[k])||0;}
+  for(const t of Object.values(tilesOf(no))){const b=BUILD[t];if(b)for(const k in b.cost)w[k]-=b.cost[k];}
+  return w;
+}
+const count=o=>Object.keys(o||{}).length;
+const landOf=no=>S.lands[no]||null;
+
+/* ---------- 알림과 렌더 ---------- */
+let toastT=null;
+function toast(m){S.toast=m;render(true);clearTimeout(toastT);toastT=setTimeout(()=>{S.toast='';render(true);},3500);}
+function schedule(){
+  const a=document.activeElement;
+  if(a&&$app.contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')){S.dirty=true;return;}
+  render();
+}
+document.addEventListener('focusout',()=>{if(S.dirty)setTimeout(()=>{const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))){S.dirty=false;render();}},0);});
+
+function render(force){
+  const a=document.activeElement;
+  if(!force&&a&&$app.contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')){S.dirty=true;return;}
+  S.dirty=false;
+  const y=window.scrollY;
+  $app.innerHTML=header()+'<main>'+body()+'</main>'+(S.modal?modalHTML():'')+(S.intro?'':introHTML())+(S.toast?'<div class="toast" role="status">'+esc(S.toast)+'</div>':'');
+  window.scrollTo(0,y);
+  syncWorld();
+}
+
+/* ---------- 화면 ---------- */
+function introHTML(){
+  return '<div class="intro" role="dialog" aria-modal="true" aria-label="eReverse 시작"><div class="kicker">시민이 되어 도시를 키워 보세요</div><h1>Welcome to <span>eReverse</span></h1><p>과제와 활동으로 재료를 모아 나만의 땅에 집을 지어요</p><button class="enter" data-act="enter" type="button">Into the World</button></div>';
+}
+function header(){
+  const no=me(), st=no&&S.students[no];
+  const tabs=[['world','세계지도'],['city','도시'],['activity','활동 게시판'],['homework','과제 제출'],[S.teacher?'roster':'land',S.teacher?'시민 관리':'내 땅']];
+  let who='';
+  if(S.teacher)who='<div class="who"><div><b>선생님</b><small>도시 관리자</small></div><button class="btn sm" data-act="logout">나가기</button></div>';
+  else if(st){const opened=!!landOf(no);who='<div class="who">'+av(st.seed||st.nick,34,!opened)+'<div><b>'+esc(st.nick)+'</b><small>'+(opened?'시민':'땅을 기다리는 중')+'</small></div><button class="btn sm" data-act="logout">나가기</button></div>';}
+  else who='<div class="who"><button class="btn sm" data-act="open-login">로그인</button></div>';
+  return '<header class="top"><div class="top-in"><div class="brand"><b>e</b>Reverse</div><nav class="tabs" aria-label="메뉴">'+
+    tabs.map(t=>'<button class="tab" data-act="tab" data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>').join('')+
+    '</nav>'+who+'</div></header>';
+}
+function body(){
+  if(!ready())return '<div class="center muted">'+(S.timeout?'데이터를 아직 불러오지 못했어요. 네트워크를 확인하고 잠시 기다려 주세요.':'도시를 불러오는 중…')+'</div>';
+  let v='';
+  if(S.tab==='city')v=cityView();
+  else if(S.tab==='world')v=worldView();
+  else if(S.tab==='activity')v=boardView('activity');
+  else if(S.tab==='homework')v=boardView('homework');
+  else if(S.tab==='roster'&&S.teacher)v=rosterView();
+  else if(S.tab==='land')v=landView();
+  else v=cityView();
+  return banners()+v;
+}
+function banners(){
+  let b='';
+  if(!SHEET_URL)b+='<div class="banner warn">연습 모드예요. 이 기기에서만 저장되고, 선생님 비밀번호는 <b>teacher</b>예요. 학생들과 같이 쓰려면 구글 시트를 연결하세요.</div>';
+  if(S.offline)b+='<div class="banner warn">서버에 연결하지 못했어요. 인터넷을 확인하세요. 마지막으로 불러온 내용을 보여 드려요.</div>';
+  if(S.err)b+='<div class="banner warn">'+esc(S.err)+'</div>';
+  return b;
+}
+
+function cityView(){
+  const list=roster();
+  if(!list.length){
+    return '<div class="head"><div><h2>eReverse 도시</h2><p>아직 시민이 없어요.</p></div></div><div class="card">'+
+      (S.teacher?'<p>먼저 학번 명단을 등록하면 학생마다 영어 닉네임이 생기고 땅 번호가 정해져요.</p><div><button class="btn primary" data-act="tab" data-tab="roster">시민 명단 등록하기</button></div>':'<p>선생님이 시민 명단을 등록하면 이곳에 도시가 나타나요.</p>')+'</div>';
+  }
+  let opened=0,blds=0;
+  for(const s of list){const l=landOf(s.no);if(l){opened++;blds+=count(l.tiles);}}
+  let h='<div class="head"><div><h2>eReverse 도시</h2><p>땅을 누르면 그 시민의 마을을 볼 수 있어요.</p></div></div>';
+  h+='<div class="stats"><div class="stat"><b>'+list.length+'</b><span>시민</span></div><div class="stat"><b>'+opened+'</b><span>개척된 땅</span></div><div class="stat"><b>'+blds+'</b><span>지어진 건물</span></div></div>';
+  h+=registerCard();
+  h+='<div class="city">'+list.map(s=>{
+    const l=landOf(s.no), mine=s.no===me();
+    return '<button class="plot" data-act="plot" data-no="'+esc(s.no)+'" aria-label="'+esc(s.nick)+'의 땅">'+
+      '<div class="map">'+(l?landSVG(l.tiles,s.nick+'의 땅'):'<div class="empty">아직 개척되지 않은 땅</div>')+'</div>'+
+      '<div class="meta">'+av(s.seed||s.nick,34,!l)+'<div class="grow"><b>'+esc(s.nick)+(mine?' <span class="chip">나</span>':'')+'</b><span class="muted small">'+(l?'건물 '+count(l.tiles)+'채':'땅 '+((s.plot||0)+1)+'번')+'</span></div></div></button>';
+  }).join('')+'</div>';
+  return h;
+}
+
+function loginFields(){
+  return '<div class="row"><div class="field grow"><label for="reg">학번</label><input type="text" id="reg" inputmode="numeric" autocomplete="off" data-draft="reg" value="'+esc(S.draft.reg||'')+'"></div>'+
+    '<div class="field grow"><label for="regpin">비밀번호 (숫자 4자리)</label><input type="text" id="regpin" inputmode="numeric" maxlength="4" autocomplete="off" data-draft="regpin" value="'+esc(S.draft.regpin||'')+'"></div>'+
+    '<button class="btn primary" data-act="login-student" style="align-self:flex-end">입장하기</button></div>';
+}
+function registerCard(){
+  if(S.teacher||me())return '';
+  return '<div class="card"><h3>시민 입장</h3><p class="muted">학번과 비밀번호를 입력하세요. 처음이면 정한 숫자 4자리가 내 비밀번호가 돼요. 잊어버리면 선생님께 초기화를 부탁하세요.</p>'+loginFields()+
+    '<div><button class="btn sm" data-act="open-login">선생님이세요?</button></div></div>';
+}
+
+function boardView(kind){
+  const isHw=kind==='homework';
+  const posts=S.posts.filter(p=>p.board===kind);
+  let h='<div class="head"><div><h2>'+(isHw?'과제 제출':'활동 게시판')+'</h2><p>'+(isHw?'과제를 제출하면 선생님이 확인하고 재료를 지급해요.':'수업 활동 안내와 소식이 올라와요.')+'</p></div></div>';
+  if(isHw)h+=registerCard();
+  if(S.teacher){
+    const p=kind==='homework'?'hw':'act';
+    h+='<div class="card"><h3>새 '+(isHw?'과제':'글')+' 올리기</h3>'+
+      '<div class="field"><label for="'+p+'T">제목</label><input type="text" id="'+p+'T" data-draft="'+p+'T" value="'+esc(S.draft[p+'T']||'')+'"></div>'+
+      '<div class="field"><label for="'+p+'B">내용</label><textarea id="'+p+'B" data-draft="'+p+'B">'+esc(S.draft[p+'B']||'')+'</textarea></div>'+
+      (isHw?'<div class="field" style="max-width:220px"><label for="hwD">마감일 (선택)</label><input type="date" id="hwD" data-draft="hwD" value="'+esc(S.draft.hwD||'')+'"></div>':'')+
+      '<div><button class="btn primary" data-act="post-add" data-board="'+kind+'">올리기</button></div></div>';
+  }
+  if(!posts.length)h+='<div class="card muted">아직 올라온 글이 없어요.</div>';
+  else h+='<div class="list">'+posts.map(p=>isHw?hwCard(p):actCard(p)).join('')+'</div>';
+  return h;
+}
+function actCard(p){
+  return '<article class="card post"><div class="post-h"><h3>'+esc(p.title)+'</h3><span class="muted small">'+fmt(p.at)+'</span></div><div class="body">'+linkify(p.body)+'</div>'+
+    (S.teacher?'<div><button class="btn sm danger" data-act="post-del" data-id="'+esc(p.id)+'">삭제</button></div>':'')+'</article>';
+}
+function grantsFor(no,ref){return S.grants.filter(g=>g.no===no&&g.ref===ref);}
+function itemsText(it){return MK.filter(k=>it&&it[k]).map(k=>MATS[k]+' +'+it[k]).join(', ');}
+function hwCard(p){
+  const due=p.due?'<span class="chip gray">마감 '+esc(p.due)+'</span>':'';
+  let h='<article class="card post"><div class="post-h"><h3>'+esc(p.title)+'</h3><div class="row">'+due+'<span class="muted small">'+fmt(p.at)+'</span></div></div><div class="body">'+linkify(p.body)+'</div>';
+  if(S.teacher){
+    const subbed=roster().filter(s=>subOf(s.no,p.id)).length;
+    h+='<div class="row"><span class="chip">제출 '+subbed+' / '+roster().length+'</span><button class="btn sm" data-act="review" data-id="'+esc(p.id)+'">'+(S.openPost===p.id?'닫기':'제출 확인하고 재료 주기')+'</button><button class="btn sm danger" data-act="post-del" data-id="'+esc(p.id)+'">삭제</button></div>';
+    if(S.openPost===p.id)h+=reviewPanel(p);
+  }else{
+    const no=me();
+    if(!no)h+='<p class="muted small">제출하려면 먼저 시민 등록을 해 주세요.</p>';
+    else{
+      const sub=S.mySubs[p.id], gs=grantsFor(no,p.id);
+      if(sub&&!S.editing[p.id]){
+        h+='<div class="row"><span class="chip">제출함 '+fmt(sub.updatedAt||sub.at)+'</span></div><div class="sub-text">'+linkify(sub.text)+'</div>'+
+          '<div><button class="btn sm" data-act="sub-edit" data-id="'+esc(p.id)+'">수정하기</button></div>';
+      }else{
+        const k='sub:'+p.id;
+        const val=S.draft[k]!=null?S.draft[k]:(sub?sub.text:'');
+        h+='<div class="field"><label for="'+esc(k)+'">내 답안 (글이나 링크)</label><textarea id="'+esc(k)+'" data-draft="'+esc(k)+'">'+esc(val)+'</textarea></div>'+
+          '<div><button class="btn primary" data-act="sub-send" data-id="'+esc(p.id)+'"'+''+'>'+(sub?'다시 제출':'제출하기')+'</button></div>';
+      }
+      if(gs.length)h+='<div class="banner"><b>선생님 피드백</b><br>'+gs.map(g=>[itemsText(g.items)&&'<b>'+esc(itemsText(g.items))+'</b>',g.note&&esc(g.note)].filter(Boolean).join(' · ')).join('<br>')+'</div>';
+    }
+  }
+  return h+'</article>';
+}
+function subOf(no,postId){const m=S.subsAll[no];return m&&m[postId]||null;}
+function packHTML(key){
+  const p=S.packs[key]||(S.packs[key]={wood:0,brick:0,glass:0,stone:0});
+  return '<div class="pack">'+MK.map(m=>'<div class="step"><span class="sw" style="background:var(--m-'+m+')"></span><span>'+MATS[m]+'</span>'+
+    '<button type="button" class="sb" data-act="step" data-key="'+esc(key)+'" data-m="'+m+'" data-d="-1" aria-label="'+MATS[m]+' 줄이기">−</button><output>'+p[m]+'</output>'+
+    '<button type="button" class="sb" data-act="step" data-key="'+esc(key)+'" data-m="'+m+'" data-d="1" aria-label="'+MATS[m]+' 늘리기">+</button></div>').join('')+'</div>'+
+    '<div class="row">'+PRESETS.map((pr,i)=>'<button class="btn sm" data-act="preset" data-key="'+esc(key)+'" data-i="'+i+'">'+pr[0]+' ('+itemsText(pr[1]).replace(/ \+/g,' ')+')</button>').join('')+'</div>';
+}
+function reviewPanel(p){
+  const list=roster();
+  let h='<div class="row"><button class="btn sm" data-act="subs-refresh">제출 새로고침</button>'+'<button class="btn sm" data-act="export-post" data-id="'+esc(p.id)+'">엑셀(CSV)로 내보내기</button>'+'</div><div class="list">';
+  for(const s of list){
+    const sub=subOf(s.no,p.id), claimed=!!s.claimed, key='pk:'+p.id+':'+s.no, gs=grantsFor(s.no,p.id);
+    h+='<div class="item"><div class="row">'+av(s.seed||s.nick,30,false)+'<b>'+esc(s.nick)+'</b><span class="muted small">'+esc(s.realNo)+'</span>'+
+      (sub?'<span class="chip">제출함 '+fmt(sub.updatedAt||sub.at)+'</span>':'<span class="chip gray">'+(claimed?'미제출':'미등록')+'</span>')+
+      (gs.length?'<span class="chip warn">지급됨 '+esc(gs.map(g=>itemsText(g.items)).join(' / '))+'</span>':'')+'</div>';
+    if(sub)h+='<div class="sub-text">'+linkify(sub.text)+'</div>';
+    if(claimed&&(sub||S.openGrant===key)){
+      h+=packHTML(key)+'<div class="row"><div class="grow"><input type="text" aria-label="한마디 메모" placeholder="피드백 (예: 근거가 구체적이라 좋아요)" data-draft="note:'+esc(key)+'" value="'+esc(S.draft['note:'+key]||'')+'"></div><button class="btn primary sm" data-act="grant" data-key="'+esc(key)+'" data-no="'+esc(s.no)+'" data-ref="'+esc(p.id)+'">피드백·재료 보내기</button></div>';
+    }
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+
+function rosterView(){
+  const list=roster();
+  let h='<div class="head"><div><h2>시민 관리</h2><p>학번을 등록하고, 재료를 나눠 주고, 가입 상태를 관리해요.</p></div></div>';
+  h+='<div class="card"><h3>학번 '+(list.length?'추가':'등록')+'</h3><p class="muted small">한 줄에 학번 하나씩, 또는 쉼표나 띄어쓰기로 구분해 붙여 넣으세요. 등록하면 영어 닉네임이 무작위로 정해져요. 이미 있는 학번은 건너뛰어요.</p>'+
+    '<div class="field"><label for="rost">학번 목록</label><textarea id="rost" data-draft="rost" placeholder="10101&#10;10102&#10;10103">'+esc(S.draft.rost||'')+'</textarea></div>'+
+    '<div><button class="btn primary" data-act="roster-add">시민 등록</button></div></div>';
+  if(!list.length)return h;
+  h+='<div class="row"><button class="btn sm" data-act="export-citizens">시민 현황 엑셀(CSV)로 내보내기</button></div>';
+  const sel=Object.keys(S.sel).filter(k=>S.sel[k]);
+  h+='<div class="card"><h3>재료 한꺼번에 지급</h3><p class="muted small">활동을 잘한 학생을 체크하고 재료를 정해 지급하세요. 전체 지급도 가능해요.</p>'+packHTML('bulk')+
+    '<div class="row"><div class="grow"><input type="text" aria-label="한마디 메모" placeholder="사유 (예: 12/16 토론 참여)" data-draft="note:bulk" value="'+esc(S.draft['note:bulk']||'')+'"></div>'+
+    '<button class="btn primary sm" data-act="grant-bulk" data-who="sel"'+(sel.length?'':' disabled')+'>선택한 '+sel.length+'명에게</button>'+
+    '<button class="btn sm" data-act="grant-bulk" data-who="all">모두에게</button>'+
+    '<button class="btn sm" data-act="sel-all">'+(sel.length===list.length?'선택 해제':'전체 선택')+'</button></div></div>';
+  h+='<div class="list">'+list.map(s=>{
+    const w=wallet(s.no), claimed=!!s.claimed, l=landOf(s.no), key='pk:r:'+s.no;
+    return '<div class="card"><div class="row"><input type="checkbox" id="c'+esc(s.no)+'" data-act="sel" data-no="'+esc(s.no)+'"'+(S.sel[s.no]?' checked':'')+' aria-label="'+esc(s.nick)+' 선택">'+
+      av(s.seed||s.nick,40,!l)+'<div class="grow"><b>'+esc(s.nick)+'</b> <span class="muted small">학번 '+esc(s.realNo)+' · 땅 '+((s.plot||0)+1)+'번</span><div class="row" style="gap:6px;margin-top:2px">'+
+      (claimed?'<span class="chip">가입함</span>':'<span class="chip gray">미가입</span>')+(l?'<span class="chip">땅 개척 · 건물 '+count(l.tiles)+'</span>':'<span class="chip gray">땅 없음</span>')+'</div></div></div>'+
+      '<div class="mats">'+MK.map(m=>'<span class="mat"><span class="sw" style="background:var(--m-'+m+')"></span>'+MATS[m]+' <b>'+w[m]+'</b></span>').join('')+'</div>'+
+      '<div class="row"><button class="btn sm" data-act="open-grant" data-key="'+esc(key)+'">'+(S.openGrant===key?'지급창 닫기':'재료 지급')+'</button>'+
+      (claimed&&!l?'<button class="btn sm" data-act="land-open" data-no="'+esc(s.no)+'">땅 열어 주기</button>':'')+
+      '<button class="btn sm" data-act="reroll" data-no="'+esc(s.no)+'">닉네임 다시 뽑기</button>'+
+      (claimed?'<button class="btn sm" data-act="claim-reset" data-no="'+esc(s.no)+'">가입 초기화</button>':'')+
+      '<button class="btn sm danger" data-act="st-del" data-no="'+esc(s.no)+'">삭제</button></div>'+
+      (S.openGrant===key?packHTML(key)+'<div class="row"><div class="grow"><input type="text" aria-label="한마디 메모" placeholder="사유 (선택)" data-draft="note:'+esc(key)+'" value="'+esc(S.draft['note:'+key]||'')+'"></div><button class="btn primary sm" data-act="grant" data-key="'+esc(key)+'" data-no="'+esc(s.no)+'" data-ref="">재료 지급</button></div>':'')+
+      '</div>';
+  }).join('')+'</div>';
+  return h;
+}
+
+function costHTML(b,w){
+  return '<span class="cost">'+MK.filter(k=>b.cost[k]).map(k=>'<i class="'+(w&&w[k]<b.cost[k]?'lack':'')+'"><span class="sw" style="background:var(--m-'+k+')"></span>'+MATS[k]+' '+b.cost[k]+'</i>').join('')+'</span>';
+}
+function landView(){
+  const no=me();
+  if(!no)return '<div class="head"><div><h2>내 땅</h2></div></div>'+(roster().length?registerCard():'<div class="card muted">선생님이 시민 명단을 등록하면 입장할 수 있어요.</div>');
+  const st=S.students[no], l=landOf(no);
+  if(!l){
+    return '<div class="head"><div><h2>내 땅</h2></div></div><div class="card"><div class="row">'+av(st.nick,64,true)+'<div class="grow"><h3>'+esc(st.nick)+'</h3><p class="muted">수업 활동에 참여하거나 과제를 제출하면 아바타와 땅이 생겨요.</p></div></div>'+
+      '<div><button class="btn primary" data-act="tab" data-tab="homework">과제 보러 가기</button></div></div>';
+  }
+  const w=wallet(no), tiles=S.myTiles||l.tiles||{};
+  let h='<div class="head"><div><h2>내 땅</h2><p>재료를 골라 땅에 건물을 지어 보세요. 철거하면 재료가 돌아와요.</p></div></div>';
+  if(S.celebrate)h+='<div class="banner"><b>아바타와 땅이 생겼어요!</b> 이제 나는 eReverse의 시민이에요. 과제와 활동으로 재료를 모아 도시를 키워 보세요.</div>';
+  h+='<div class="row">'+av(st.seed||st.nick,56,false)+'<div class="grow"><h3>'+esc(st.nick)+'</h3><span class="muted small">땅 '+((st.plot||0)+1)+'번 · 건물 '+count(tiles)+'채</span></div></div>';
+  h+='<div class="mats">'+MK.map(m=>'<span class="mat"><span class="sw" style="background:var(--m-'+m+')"></span>'+MATS[m]+' <b>'+w[m]+'</b></span>').join('')+'</div>';
+  let grid='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const t=tiles[r+','+c];
+    grid+='<button class="tile" data-act="tile" data-r="'+r+'" data-c="'+c+'" aria-label="'+(r+1)+'행 '+(c+1)+'열 '+(t&&BUILD[t]?BUILD[t].n:'빈 땅')+'">'+tileSVG(t,r,c)+'</button>';
+  }
+  let pal=Object.keys(BUILD).map(k=>{
+    const b=BUILD[k], ok=MK.every(m=>!b.cost[m]||w[m]>=b.cost[m]);
+    return '<button class="tool" data-act="tool" data-tool="'+k+'" aria-pressed="'+(S.tool===k)+'"'+(ok?'':' disabled')+'>'+tileSVG(k,0,0)+'<span><b>'+b.n+'</b>'+costHTML(b,w)+'</span></button>';
+  }).join('');
+  pal+='<button class="tool" data-act="tool" data-tool="erase" aria-pressed="'+(S.tool==='erase')+'"><span style="width:38px;height:38px;display:grid;place-items:center;font-size:22px">×</span><span><b>철거</b><span class="cost">재료가 돌아와요</span></span></button>';
+  h+='<div class="land-wrap"><div class="grid8" role="group" aria-label="내 땅 8×8">'+grid+'</div><div class="card"><h3>건물</h3><div class="palette">'+pal+'</div><p class="muted small">'+(S.tool?(S.tool==='erase'?'철거할 건물을 누르세요.':BUILD[S.tool].n+'을(를) 지을 빈 땅을 누르세요.'):'지을 건물을 먼저 고르세요.')+'</p></div></div>';
+  return h;
+}
+
+function modalHTML(){
+  const m=S.modal;
+  if(m.type==='plot'){
+    const s=S.students[m.no]; if(!s)return '';
+    const l=landOf(m.no), tiles=(l&&tiles0(m.no))||{};
+    const by={};for(const t of Object.values(tiles))by[t]=(by[t]||0)+1;
+    return '<div class="modal" data-act="modal-bg"><div class="card" role="dialog" aria-modal="true" aria-label="'+esc(s.nick)+'의 땅">'+
+      '<div class="row">'+av(s.seed||s.nick,48,!l)+'<div class="grow"><h3>'+esc(s.nick)+'</h3><span class="muted small">'+(S.teacher?'학번 '+esc(s.realNo)+' · ':'')+'땅 '+((s.plot||0)+1)+'번</span></div><button class="btn sm" data-act="modal-close">닫기</button></div>'+
+      (l?'<div style="border-radius:8px;overflow:hidden">'+landSVG(tiles,s.nick+'의 땅')+'</div><div class="row">'+(Object.keys(by).length?Object.keys(by).map(k=>'<span class="chip">'+(BUILD[k]?BUILD[k].n:k)+' '+by[k]+'</span>').join(''):'<span class="muted small">아직 지은 건물이 없어요.</span>')+'</div>':'<p class="muted">이 시민은 아직 땅을 받지 못했어요.</p>')+
+      (m.no===me()?'<div><button class="btn primary" data-act="tab" data-tab="land">내 땅 꾸미기</button></div>':'')+'</div></div>';
+  }
+  if(m.type==='login'){
+    return '<div class="modal" data-act="modal-bg"><div class="card" role="dialog" aria-modal="true" aria-label="로그인">'+
+      '<div class="row"><h3 class="grow">로그인</h3><button class="btn sm" data-act="modal-close">닫기</button></div>'+
+      '<h3 style="font-size:17px">학생</h3>'+loginFields()+
+      '<h3 style="font-size:17px">선생님</h3><div class="row"><div class="field grow"><label for="tpw">선생님 비밀번호</label><input type="password" id="tpw" autocomplete="current-password" data-draft="tpw" value="'+esc(S.draft.tpw||'')+'"></div>'+
+      '<button class="btn primary" data-act="login-teacher" style="align-self:flex-end">선생님 로그인</button></div></div></div>';
+  }
+  return '';
+}
+const tiles0=no=>tilesOf(no);
+
+/* ---------- 쓰기 ---------- */
+/* ---------- 서버 호출 ---------- */
+let localStore=null;
+function getLocal(){
+  if(!localStore)localStore=EreverseLocal.create(()=>JSON.parse(localStorage.getItem('ereverse-city-local')||'null'),db=>localStorage.setItem('ereverse-city-local',JSON.stringify(db)),'teacher');
+  return localStore;
+}
+function credBody(){const c=S.cred;if(!c)return {};return c.role==='teacher'?{tpw:c.tpw}:{no:c.no,pin:c.pin};}
+async function api(action,extra){
+  const body=Object.assign({action:action},credBody(),extra||{});
+  if(!SHEET_URL)return EreverseCore.handle(getLocal(),body);
+  const r=await fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  return await r.json();
+}
+const ERR={badtpw:'선생님 비밀번호가 맞지 않아요.',setup:'선생님 비밀번호가 아직 정해지지 않았어요. Apps Script 위쪽의 TEACHER_PW를 정해 주세요.',nostudent:'명단에 없는 학번이에요. 학번을 다시 확인하세요.',pinformat:'비밀번호는 숫자 4자리로 정해 주세요.',claimed:'이미 등록된 학번이에요. 비밀번호가 다르거나 다른 사람이 먼저 등록했어요. 본인이 맞다면 선생님께 초기화를 부탁하세요.',badpin:'비밀번호가 맞지 않아요.',unclaimed:'아직 등록하지 않은 학번이에요.',needteacher:'선생님만 할 수 있어요.',needstudent:'학생으로 로그인해야 해요.',nopost:'이 과제를 찾을 수 없어요.',empty:'내용을 입력하세요.',toolong:'너무 길어요. 줄여서 다시 제출하세요.',noland:'아직 땅이 없어요.',lack:'재료가 부족해요.',badtiles:'땅 정보가 올바르지 않아요.',badid:'학번에는 숫자와 영문자만 쓸 수 있어요.',server:'서버에서 문제가 생겼어요. 잠시 뒤에 다시 해 보세요.',bad:'요청이 올바르지 않아요.',action:'알 수 없는 요청이에요.'};
+const msg=code=>ERR[code]||'문제가 생겼어요. 다시 시도해 주세요.';
+function saveCred(){try{if(S.cred)localStorage.setItem('ereverse-city-cred',JSON.stringify(S.cred));else localStorage.removeItem('ereverse-city-cred');}catch(e){}}
+function loadCred(){try{return JSON.parse(localStorage.getItem('ereverse-city-cred')||'null');}catch(e){return null;}}
+let saving=false,pendingSave=false;
+function applyState(res){
+  if(res.same){S.loaded.data=true;return;}
+  S.v=res.v;S.role=res.role;S.teacher=res.role==='teacher';S.me=res.me||null;
+  const st={};
+  res.students.forEach(x=>{st[x.id]={no:x.id,realNo:x.no||'',nick:x.nick,seed:x.seed,plot:x.plot,claimed:!!x.claimed};});
+  S.students=st;S.posts=res.posts;S.lands=res.lands;S.grants=res.grants;
+  S.mySubs={};S.subsAll={};
+  res.subs.forEach(x=>{(S.subsAll[x.no]=S.subsAll[x.no]||{})[x.postId]=x;if(x.no===S.me)S.mySubs[x.postId]=x;});
+  const l=S.me&&S.lands[S.me];
+  if(!saving&&!pendingSave)S.myTiles=l?l.tiles:null;
+  if(S.loaded.data&&S.landSeen===false&&l&&!S.teacher){S.celebrate=true;S.tab='land';}
+  S.landSeen=S.me?!!l:null;
+  S.loaded.data=true;S.err='';S.offline=false;
+}
+async function call(action,extra){
+  let res;
+  try{res=await api(action,extra);}catch(e){throw new Error('네트워크 연결을 확인하세요.');}
+  if(!res||!res.ok){
+    const code=res&&res.error;
+    if(S.cred&&(code==='badpin'||code==='badtpw'||code==='unclaimed'||code==='nostudent'))logout(true);
+    throw Object.assign(new Error(msg(code)),{code:code});
+  }
+  applyState(res);
+  return res;
+}
+async function refresh(force){
+  try{
+    const res=await api('state',force?{}:{v:S.v});
+    if(!res.ok){if(S.cred&&['badpin','badtpw','unclaimed','nostudent'].includes(res.error))logout(true);return;}
+    applyState(res);schedule();
+  }catch(e){S.offline=true;if(!S.loaded.data)S.timeout=true;schedule();}
+}
+async function loginStudent(){
+  const no=(S.draft.reg||'').trim(), pin=(S.draft.regpin||'').trim();
+  if(!no||!pin)return toast('학번과 비밀번호를 입력하세요.');
+  const keep=S.cred;S.cred=null;
+  let res;
+  try{res=await api('register',{no:no,pin:pin});}catch(e){S.cred=keep;throw new Error('네트워크 연결을 확인하세요.');}
+  if(!res.ok){S.cred=keep;throw new Error(msg(res.error));}
+  S.cred={role:'student',no:no,pin:pin};saveCred();S.v=null;S.landSeen=null;
+  applyState(res);S.draft.reg='';S.draft.regpin='';S.modal=null;
+  toast('환영해요, '+S.students[res.me].nick+'!');
+}
+async function loginTeacher(){
+  const pw=S.draft.tpw||'';
+  if(!pw)return toast('비밀번호를 입력하세요.');
+  const keep=S.cred;S.cred=null;
+  let res;
+  try{res=await api('state',{tpw:pw});}catch(e){S.cred=keep;throw new Error('네트워크 연결을 확인하세요.');}
+  if(!res.ok){S.cred=keep;throw new Error(msg(res.error));}
+  S.cred={role:'teacher',tpw:pw};saveCred();S.v=null;
+  applyState(res);S.draft.tpw='';S.modal=null;toast('선생님으로 로그인했어요.');
+}
+function logout(forced){
+  S.cred=null;saveCred();S.v=null;S.me=null;S.landSeen=null;S.myTiles=null;S.celebrate=false;S.teacher=false;S.role='guest';
+  if(S.tab==='land'||S.tab==='roster')S.tab='world';
+  if(forced)toast('로그인 정보가 맞지 않아 로그아웃했어요. 다시 로그인해 주세요.');
+  refresh(true);
+}
+
+async function guard(fn){
+  if(S.busy)return;S.busy=true;
+  try{await fn();}catch(e){toast(e&&e.message||'저장하지 못했어요. 다시 시도하세요.');}
+  finally{S.busy=false;}
+}
+async function addPost(board){
+  const p=board==='homework'?'hw':'act';
+  const title=(S.draft[p+'T']||'').trim(), text=(S.draft[p+'B']||'').trim();
+  if(!title)return toast('제목을 입력하세요.');
+  await call('addPost',{board:board,title:title,body:text,due:board==='homework'?(S.draft.hwD||''):''});
+  S.draft[p+'T']='';S.draft[p+'B']='';S.draft.hwD='';
+  toast('올렸어요.');
+}
+async function sendSub(postId){
+  const k='sub:'+postId, old=S.mySubs[postId];
+  const text=(S.draft[k]!=null?S.draft[k]:(old?old.text:'')).trim();
+  if(!text)return toast('답안을 입력하세요.');
+  await call('submit',{postId:postId,text:text});
+  delete S.draft[k];delete S.editing[postId];
+  toast('제출했어요.');
+}
+function packItems(key){const p=S.packs[key]||{};const items={};let any=false;for(const m of MK)if(p[m]>0){items[m]=p[m];any=true;}return {items:items,any:any};}
+async function grant(key,no,ref){
+  const pk=packItems(key), note=(S.draft['note:'+key]||'').trim();
+  if(!pk.any&&!note)return toast('재료를 정하거나 피드백을 적어 주세요.');
+  await call('grant',{ids:[no],items:pk.items,note:note,ref:ref||''});
+  S.packs[key]={wood:0,brick:0,glass:0,stone:0};S.draft['note:'+key]='';
+  toast(S.students[no].nick+'에게 '+(pk.any?'재료와 피드백을':'피드백을')+' 보냈어요.');
+}
+async function grantBulk(who){
+  const pk=packItems('bulk');
+  if(!pk.any)return toast('지급할 재료를 정하세요.');
+  const ids=roster().filter(s=>who==='all'||S.sel[s.no]).map(s=>s.no);
+  if(!ids.length)return;
+  await call('grant',{ids:ids,items:pk.items,note:(S.draft['note:bulk']||'').trim(),ref:''});
+  S.packs.bulk={wood:0,brick:0,glass:0,stone:0};S.draft['note:bulk']='';S.sel={};
+  toast(ids.length+'명에게 재료를 지급했어요.');
+}
+async function addRoster(){
+  const ids=(S.draft.rost||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
+  if(!ids.length)return toast('학번을 입력하세요.');
+  const r=await call('addStudents',{ids:ids});
+  S.draft.rost='';
+  toast(r.added+'명을 등록했어요.');
+}
+/* 엑셀(CSV) 내보내기: UTF-8 BOM을 붙여 엑셀에서 한글이 깨지지 않게 한다 */
+function csv(rows){
+  return '\ufeff'+rows.map(r=>r.map(v=>{
+    v=String(v==null?'':v);
+    if(/^[=+\-@]/.test(v))v="'"+v;
+    return '"'+v.replace(/"/g,'""')+'"';
+  }).join(',')).join('\r\n');
+}
+function saveCSV(name,rows){
+  const url=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function exportPost(id){
+  const p=S.posts.find(x=>x.id===id);if(!p)return;
+  const rows=[['학번','닉네임','가입','제출','제출시각','답안','지급 재료','피드백']];
+  for(const s of roster()){
+    const sub=subOf(s.no,id), gs=grantsFor(s.no,id);
+    rows.push([s.realNo,s.nick,s.claimed?'O':'X',sub?'O':'X',sub?new Date(sub.updatedAt||sub.at).toLocaleString('ko-KR'):'',sub?sub.text:'',gs.map(g=>itemsText(g.items)).filter(Boolean).join(' / '),gs.map(g=>g.note).filter(Boolean).join(' / ')]);
+  }
+  saveCSV('ereverse_'+p.title.replace(/[^\w가-힣]+/g,'_').slice(0,30)+'.csv',rows);
+}
+function exportCitizens(){
+  const rows=[['학번','닉네임','땅 번호','가입','땅 개척','건물 수','목재','벽돌','유리','돌','받은 재료 합계 (목재/벽돌/유리/돌)']];
+  for(const s of roster()){
+    const w=wallet(s.no), l=landOf(s.no), tot={wood:0,brick:0,glass:0,stone:0};
+    for(const g of S.grants)if(g.no===s.no)for(const k of MK)tot[k]+=(g.items&&g.items[k])||0;
+    rows.push([s.realNo,s.nick,(s.plot||0)+1,s.claimed?'O':'X',l?'O':'X',l?count(l.tiles):0,w.wood,w.brick,w.glass,w.stone,MK.map(k=>tot[k]).join('/')]);
+  }
+  saveCSV('ereverse_citizens.csv',rows);
+}
+async function saveTiles(){
+  pendingSave=true;
+  if(saving)return;
+  saving=true;
+  try{
+    while(pendingSave){pendingSave=false;await call('saveLand',{tiles:S.myTiles});}
+  }catch(e){
+    pendingSave=false;saving=false;S.myTiles=null;toast(e&&e.message||'땅을 저장하지 못했어요.');await refresh(true);
+  }finally{saving=false;}
+}
+function tileClick(r,c){
+  const no=me();if(!no||!S.tool)return toast('지을 건물을 먼저 고르세요.');
+  const key=r+','+c, tiles=Object.assign({},S.myTiles||tilesOf(no)), cur=tiles[key];
+  if(S.tool==='erase'){
+    if(!cur)return;
+    delete tiles[key];
+  }else{
+    if(cur)return toast('이미 건물이 있어요. 철거한 뒤에 지을 수 있어요.');
+    const b=BUILD[S.tool], w=wallet(no);
+    if(!MK.every(m=>!b.cost[m]||w[m]>=b.cost[m]))return toast('재료가 부족해요.');
+    tiles[key]=S.tool;
+  }
+  S.myTiles=tiles;
+  render(true);
+  saveTiles();
+}
+
+/* ---------- 세계지도 (3D) ---------- */
+let worldHost=null;
+function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error(src));document.head.appendChild(e);});}
+async function ensureWorld(){
+  if(S.world==='loading'||S.world==='ready'||S.world==='fail')return;
+  S.world='loading';
+  try{
+    if(!window.THREE)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+    if(!THREE.OrbitControls)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+    if(!window.EreverseWorld)await loadScript('world.js');
+    worldHost=document.createElement('div');worldHost.className='worldhost';
+    S.world=window.EreverseWorld.mount(worldHost,no=>{S.modal={type:'plot',no:no};render(true);})?'ready':'fail';
+  }catch(e){S.world='fail';console.error('world',e&&e.message||e);}
+  render(true);
+}
+function citizenList(){
+  return roster().map(s=>{const l=landOf(s.no);return {no:s.no,nick:s.nick,seed:s.seed||s.nick,opened:!!l,count:l?count(tilesOf(s.no)):0};});
+}
+function worldView(){
+  const st=S.world;
+  return '<div class="head"><div><h2>세계지도</h2><p>수업 대륙에 우리 반 시민의 집이 모여 있어요.</p></div></div><div class="worldslot" id="wslot">'+
+    (st==='fail'?'<div class="center">이 기기에서는 3D 지도를 열 수 없어요. 도시 탭에서 땅을 볼 수 있어요.</div>':st==='ready'?'':'<div class="center">세계를 불러오는 중…</div>')+'</div>';
+}
+function syncWorld(){
+  const W=window.EreverseWorld;
+  if(S.tab==='world'){
+    if(!S.world)ensureWorld();
+    const slot=document.getElementById('wslot');
+    if(S.world==='ready'&&slot&&worldHost){
+      if(worldHost.parentNode!==slot)slot.appendChild(worldHost);
+      W.setCitizens(citizenList());W.start();
+    }
+  }else if(S.world==='ready'&&W)W.stop();
+}
+
+/* ---------- 이벤트 ---------- */
+$app.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.draft;
+  if(k)S.draft[k]=e.target.value;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal){S.modal=null;render(true);}});
+$app.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,d=el.dataset;
+  if(a==='modal-bg'){if(e.target!==el)return;S.modal=null;render(true);return;}
+  if(el.tagName==='INPUT'&&a==='sel'){S.sel[d.no]=el.checked;render(true);return;}
+  if(el.tagName==='INPUT')return;
+  switch(a){
+    case 'tab':S.tab=d.tab;S.modal=null;if(S.tab==='land')S.celebrate=S.celebrate&&true;else S.celebrate=false;
+      render(true);window.scrollTo(0,0);break;
+    case 'enter':S.intro=true;try{sessionStorage.setItem('ereverse-intro','1');}catch(e){}render(true);break;
+    case 'plot':S.modal={type:'plot',no:d.no};render(true);break;
+    case 'modal-close':S.modal=null;render(true);break;
+    case 'login-student':guard(loginStudent);break;
+    case 'login-teacher':guard(loginTeacher);break;
+    case 'open-login':S.modal={type:'login'};render(true);break;
+    case 'logout':logout(false);break;
+    case 'post-add':guard(()=>addPost(d.board));break;
+    case 'post-del':if(confirm('이 글을 지울까요?'))guard(()=>call('delPost',{id:d.id}));break;
+    case 'sub-send':guard(()=>sendSub(d.id));break;
+    case 'sub-edit':S.editing[d.id]=true;render(true);break;
+    case 'review':S.openPost=S.openPost===d.id?null:d.id;render(true);break;
+    case 'subs-refresh':guard(()=>refresh(true));break;
+    case 'export-post':exportPost(d.id);break;
+    case 'export-citizens':exportCitizens();break;
+    case 'step':{const p=S.packs[d.key]||(S.packs[d.key]={wood:0,brick:0,glass:0,stone:0});p[d.m]=Math.max(0,Math.min(20,p[d.m]+Number(d.d)));render(true);break;}
+    case 'preset':{const p={wood:0,brick:0,glass:0,stone:0};Object.assign(p,PRESETS[Number(d.i)][1]);S.packs[d.key]=p;render(true);break;}
+    case 'grant':guard(()=>grant(d.key,d.no,d.ref));break;
+    case 'grant-bulk':guard(()=>grantBulk(d.who));break;
+    case 'sel-all':{const all=roster();const every=all.every(s=>S.sel[s.no]);S.sel={};if(!every)all.forEach(s=>S.sel[s.no]=true);render(true);break;}
+    case 'open-grant':S.openGrant=S.openGrant===d.key?null:d.key;render(true);break;
+    case 'roster-add':guard(addRoster);break;
+    case 'reroll':guard(()=>call('reroll',{id:d.no}));break;
+    case 'claim-reset':if(confirm('이 학생의 비밀번호를 초기화할까요? 학생이 다시 정하게 돼요.'))guard(async()=>{await call('resetPin',{id:d.no});toast('초기화했어요.');});break;
+    case 'st-del':if(confirm('이 시민을 지울까요? 제출물, 재료, 땅이 모두 사라져요.'))guard(()=>call('delStudent',{id:d.no}));break;
+    case 'land-open':guard(()=>call('openLand',{id:d.no}));break;
+    case 'tool':S.tool=S.tool===d.tool?null:d.tool;render(true);break;
+    case 'tile':tileClick(Number(d.r),Number(d.c));break;
+  }
+});
+
+/* ---------- 시작 ---------- */
+async function init(){
+  render();
+  S.cred=loadCred();
+  setTimeout(()=>{if(!ready()){S.timeout=true;render();}},12000);
+  await refresh(true);
+  setInterval(()=>{if(document.visibilityState==='visible'&&!S.busy&&!saving)refresh(false);},20000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false);});
+}
+init();
+})();
+</script>
+</body>
+</html>
