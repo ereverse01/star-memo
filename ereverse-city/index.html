@@ -184,7 +184,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--star)}
 (function(){
 "use strict";
 /* 구글 시트 연결: Apps Script 웹 앱 주소(…/exec)를 넣으세요. 비워 두면 이 기기에서만 저장되는 연습 모드예요. */
-const SHEET_URL = "";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbznwvGazoiNBhhA4ZgfuisTBUfVG9LdJ4jaCZLQozIiPepN103SX8GEheyVJ5oRqGQ/exec";
 const $app=document.getElementById('app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const linkify=s=>esc(s).replace(/https:\/\/[^\s<]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
