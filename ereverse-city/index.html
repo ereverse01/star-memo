@@ -148,6 +148,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--star)}
 
 .worldslot{position:relative;height:clamp(420px,calc(100vh - 230px),760px);border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0b0f22;box-shadow:0 18px 40px rgba(0,0,0,.3)}
 .worldhost{position:absolute;inset:0}
+.exslot{position:relative;height:clamp(560px,calc(100vh - 110px),920px);height:clamp(560px,calc(100dvh - 110px),920px);border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0b0f22;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.exhost{position:absolute;inset:0}
 .worldhost canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .wlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .wtag{position:absolute;transform:translate(-50%,-100%);border-radius:999px;padding:6px 18px;text-align:center;font-family:var(--font-display);box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;line-height:1.2}
@@ -262,7 +264,7 @@ function newNick(taken){
 const S={
   cred:null,role:'guest',me:null,teacher:false,v:null,
   tab:'world',loaded:{},timeout:false,offline:false,err:'',intro:(function(){try{return sessionStorage.getItem('ereverse-intro')==='1';}catch(e){return false;}})(),
-  students:{},posts:[],grants:[],lands:{},mySubs:{},subsAll:{},
+  students:{},posts:[],grants:[],lands:{},homes:{},mySubs:{},subsAll:{},
   myTiles:null,tool:null,
   draft:{},packs:{},sel:{},editing:{},openPost:null,openGrant:null,
   modal:null,toast:'',busy:false,landSeen:null,celebrate:false,dirty:false
@@ -301,7 +303,7 @@ function render(force){
   const y=window.scrollY;
   $app.innerHTML=header()+'<main>'+body()+'</main>'+(S.modal?modalHTML():'')+(S.intro?'':introHTML())+(S.toast?'<div class="toast" role="status">'+esc(S.toast)+'</div>':'');
   window.scrollTo(0,y);
-  syncWorld();
+  syncWorld();syncExplore();
 }
 
 /* ---------- 화면 ---------- */
@@ -310,7 +312,7 @@ function introHTML(){
 }
 function header(){
   const no=me(), st=no&&S.students[no];
-  const tabs=[['world','세계지도'],['city','도시'],['activity','활동 게시판'],['homework','과제 제출'],[S.teacher?'roster':'land',S.teacher?'시민 관리':'내 땅']];
+  const tabs=[['world','세계지도'],['explore','대륙 탐험'],['city','도시'],['activity','활동 게시판'],['homework','과제 제출'],[S.teacher?'roster':'land',S.teacher?'시민 관리':'내 땅']];
   let who='';
   if(S.teacher)who='<div class="who"><div><b>선생님</b><small>도시 관리자</small></div><button class="btn sm" data-act="logout">나가기</button></div>';
   else if(st){const opened=!!landOf(no);who='<div class="who">'+av(st.seed||st.nick,34,!opened)+'<div><b>'+esc(st.nick)+'</b><small>'+(opened?'시민':'땅을 기다리는 중')+'</small></div><button class="btn sm" data-act="logout">나가기</button></div>';}
@@ -324,6 +326,7 @@ function body(){
   let v='';
   if(S.tab==='city')v=cityView();
   else if(S.tab==='world')v=worldView();
+  else if(S.tab==='explore')v=exploreView();
   else if(S.tab==='activity')v=boardView('activity');
   else if(S.tab==='homework')v=boardView('homework');
   else if(S.tab==='roster'&&S.teacher)v=rosterView();
@@ -541,7 +544,7 @@ async function api(action,extra){
   const r=await fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
   return await r.json();
 }
-const ERR={badtpw:'선생님 비밀번호가 맞지 않아요.',setup:'선생님 비밀번호가 아직 정해지지 않았어요. Apps Script 위쪽의 TEACHER_PW를 정해 주세요.',nostudent:'명단에 없는 학번이에요. 학번을 다시 확인하세요.',pinformat:'비밀번호는 숫자 4자리로 정해 주세요.',claimed:'이미 등록된 학번이에요. 비밀번호가 다르거나 다른 사람이 먼저 등록했어요. 본인이 맞다면 선생님께 초기화를 부탁하세요.',badpin:'비밀번호가 맞지 않아요.',unclaimed:'아직 등록하지 않은 학번이에요.',needteacher:'선생님만 할 수 있어요.',needstudent:'학생으로 로그인해야 해요.',nopost:'이 과제를 찾을 수 없어요.',empty:'내용을 입력하세요.',toolong:'너무 길어요. 줄여서 다시 제출하세요.',noland:'아직 땅이 없어요.',lack:'재료가 부족해요.',badtiles:'땅 정보가 올바르지 않아요.',badid:'학번에는 숫자와 영문자만 쓸 수 있어요.',server:'서버에서 문제가 생겼어요. 잠시 뒤에 다시 해 보세요.',bad:'요청이 올바르지 않아요.',action:'알 수 없는 요청이에요.'};
+const ERR={badtpw:'선생님 비밀번호가 맞지 않아요.',setup:'선생님 비밀번호가 아직 정해지지 않았어요. Apps Script 위쪽의 TEACHER_PW를 정해 주세요.',nostudent:'명단에 없는 학번이에요. 학번을 다시 확인하세요.',pinformat:'비밀번호는 숫자 4자리로 정해 주세요.',claimed:'이미 등록된 학번이에요. 비밀번호가 다르거나 다른 사람이 먼저 등록했어요. 본인이 맞다면 선생님께 초기화를 부탁하세요.',badpin:'비밀번호가 맞지 않아요.',unclaimed:'아직 등록하지 않은 학번이에요.',needteacher:'선생님만 할 수 있어요.',needstudent:'학생으로 로그인해야 해요.',nopost:'이 과제를 찾을 수 없어요.',empty:'내용을 입력하세요.',toolong:'너무 길어요. 줄여서 다시 제출하세요.',noland:'아직 땅이 없어요.',lack:'재료가 부족해요.',badtiles:'땅 정보가 올바르지 않아요.',badspot:'집을 지을 수 없는 곳이에요. 대륙 안쪽의 평평한 땅을 골라 주세요.',spotTaken:'다른 친구의 집과 너무 가까워요. 조금 떨어진 곳을 골라 주세요.',badid:'학번에는 숫자와 영문자만 쓸 수 있어요.',server:'서버에서 문제가 생겼어요. 잠시 뒤에 다시 해 보세요.',bad:'요청이 올바르지 않아요.',action:'알 수 없는 요청이에요.'};
 const msg=code=>ERR[code]||'문제가 생겼어요. 다시 시도해 주세요.';
 function saveCred(){try{if(S.cred)localStorage.setItem('ereverse-city-cred',JSON.stringify(S.cred));else localStorage.removeItem('ereverse-city-cred');}catch(e){}}
 function loadCred(){try{return JSON.parse(localStorage.getItem('ereverse-city-cred')||'null');}catch(e){return null;}}
@@ -551,7 +554,7 @@ function applyState(res){
   S.v=res.v;S.role=res.role;S.teacher=res.role==='teacher';S.me=res.me||null;
   const st={};
   res.students.forEach(x=>{st[x.id]={no:x.id,realNo:x.no||'',nick:x.nick,seed:x.seed,plot:x.plot,claimed:!!x.claimed};});
-  S.students=st;S.posts=res.posts;S.lands=res.lands;S.grants=res.grants;
+  S.students=st;S.posts=res.posts;S.lands=res.lands;S.homes=res.homes||{};S.grants=res.grants;
   S.mySubs={};S.subsAll={};
   res.subs.forEach(x=>{(S.subsAll[x.no]=S.subsAll[x.no]||{})[x.postId]=x;if(x.no===S.me)S.mySubs[x.postId]=x;});
   const l=S.me&&S.lands[S.me];
@@ -718,6 +721,7 @@ async function ensureWorld(){
   try{
     if(!window.THREE)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
     if(!THREE.OrbitControls)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+    if(!window.EreverseModels)await loadScript('models.js');
     if(!window.EreverseWorld)await loadScript('world.js');
     worldHost=document.createElement('div');worldHost.className='worldhost';
     S.world=window.EreverseWorld.mount(worldHost,no=>{if(S.demo||String(no).indexOf('demo')===0)return;S.modal={type:'plot',no:no};render(true);})?'ready':'fail';
@@ -749,8 +753,59 @@ function citizenList(){
 function worldView(){
   const st=S.world;
   return '<div class="head"><div><h2>세계지도</h2><p>'+(S.demo?'미리보기예요. 학생들이 재료로 집을 지으면 이렇게 나타나요.':'수업 대륙에 우리 반 시민의 땅이 모여 있어요.')+'</p></div>'+
-    '<button class="btn'+(S.demo?'':' primary')+'" data-act="demo">'+(S.demo?'실제 마을 보기':'✨ 미리보기: 학생들이 집을 지으면')+'</button></div><div class="worldslot" id="wslot">'+
+    '<div class="row"><button class="btn primary" data-act="tab" data-tab="explore">🚶 수업 대륙 걸어서 탐험하기</button><button class="btn" data-act="demo">'+(S.demo?'실제 마을 보기':'✨ 미리보기: 학생들이 집을 지으면')+'</button></div></div><div class="worldslot" id="wslot">'+
     (st==='fail'?'<div class="center">이 기기에서는 3D 지도를 열 수 없어요. 도시 탭에서 땅을 볼 수 있어요.</div>':st==='ready'?'':'<div class="center">세계를 불러오는 중…</div>')+'</div>';
+}
+/* ---------- 1인칭 대륙 탐험 ---------- */
+let exploreHost=null;
+async function ensureExplore(){
+  if(S.explore==='loading'||S.explore==='ready'||S.explore==='fail')return;
+  S.explore='loading';
+  try{
+    if(!window.THREE)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+    if(!window.EreverseModels)await loadScript('models.js');
+    if(!window.EreverseExplore)await loadScript('explore.js');
+    exploreHost=document.createElement('div');exploreHost.className='exhost';
+    S.explore=window.EreverseExplore.mount(exploreHost,{
+      isDemo:()=>!!S.demo,
+      onExit:()=>{S.tab='world';render(true);},
+      onOpen:no=>{if(S.demo)return;S.modal={type:'plot',no:no};render(true);},
+      onBuild:()=>{S.tab='land';render(true);},
+      onPlace:async(x,z)=>{try{await call('setHome',{x:x,z:z});window.EreverseExplore.clearSelection();toast('내 집터를 잡았어요! 🏠 버튼으로 집에 가 보고, "내 땅" 탭에서 재료로 건물을 지어 보세요.');syncExplore();}catch(e){toast(e.message);}}
+    })?'ready':'fail';
+  }catch(e){S.explore='fail';console.error('explore',e&&e.message||e);}
+  render(true);
+}
+function exploreData(){
+  const E=window.EreverseExplore;
+  if(S.demo){
+    const d=demoCitizens(),pos=E.demoHomes(d.length,11);
+    return {homes:d.map((c,i)=>pos[i]&&c.opened?{no:c.no,nick:c.nick,seed:c.seed,x:pos[i].x,z:pos[i].z,count:c.count,tiles:c.tiles||{}}:null).filter(Boolean),canBuild:false,me:null,pending:0};
+  }
+  const homes=[];let pending=0;
+  roster().forEach(s=>{
+    const hm=S.homes[s.no];
+    if(!hm){if(S.lands[s.no])pending++;return;}
+    homes.push({no:s.no,nick:s.nick,seed:s.seed||s.nick,x:hm.x,z:hm.z,count:count(tilesOf(s.no)),tiles:tilesOf(s.no),mine:s.no===S.me});
+  });
+  return {homes:homes,canBuild:!!S.me&&!S.teacher&&!!S.lands[S.me],me:S.me,pending:pending};
+}
+function exploreView(){
+  const st=S.explore;
+  return '<div class="head"><div><h2>대륙 탐험</h2><p>'+(S.demo?'미리보기예요. 친구들이 집을 지으면 이렇게 보여요.':'걸어 다니며 친구들 집을 구경하고, 아래 지도에서 가고 싶은 곳을 눌러 순간이동해요.')+'</p></div>'+
+    '<div class="row"><button class="btn" data-act="demo">'+(S.demo?'실제 마을 보기':'✨ 미리보기')+'</button></div></div><div class="exslot" id="exslot">'+
+    (st==='fail'?'<div class="center">이 기기에서는 3D 탐험을 열 수 없어요. 도시 탭에서 땅을 볼 수 있어요.</div>':st==='ready'?'':'<div class="center">대륙을 불러오는 중…</div>')+'</div>';
+}
+function syncExplore(){
+  const E=window.EreverseExplore;
+  if(S.tab==='explore'){
+    if(!S.explore)ensureExplore();
+    const slot=document.getElementById('exslot');
+    if(S.explore==='ready'&&slot&&exploreHost){
+      if(exploreHost.parentNode!==slot)slot.appendChild(exploreHost);
+      E.setData(exploreData());E.start();E.resize();
+    }
+  }else if(S.explore==='ready'&&E)E.stop();
 }
 function syncWorld(){
   const W=window.EreverseWorld;
