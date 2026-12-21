@@ -720,16 +720,36 @@ async function ensureWorld(){
     if(!THREE.OrbitControls)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
     if(!window.EreverseWorld)await loadScript('world.js');
     worldHost=document.createElement('div');worldHost.className='worldhost';
-    S.world=window.EreverseWorld.mount(worldHost,no=>{S.modal={type:'plot',no:no};render(true);})?'ready':'fail';
+    S.world=window.EreverseWorld.mount(worldHost,no=>{if(S.demo||String(no).indexOf('demo')===0)return;S.modal={type:'plot',no:no};render(true);})?'ready':'fail';
   }catch(e){S.world='fail';console.error('world',e&&e.message||e);}
   render(true);
 }
+function demoCitizens(){
+  const names=['BraveFox','SunnyOtter','MightyGecko','CosmicPanda','LuckyHeron','WittyLynx','GentleSeal','JollyKiwi','NobleRaven','ZestyOwl','KeenFalcon','MerryKoala','BoldBadger','CalmDolphin','EagerHawk','FuzzyNewt','PluckyWren','QuietIbis','RapidLemur','SwiftTapir','BrightPika','CleverMarten','HappyJaguar','DapperQuokka'];
+  const TY=['house','house','house','cabin','garden','garden','shop','school','fountain','tower'];
+  return names.map((nick,i)=>{
+    let a=(i+1)*2654435761>>>0;const rnd=()=>((a=Math.imul(a^a>>>15,2246822519)>>>0)/4294967296);
+    const tiles={};
+    const k=i%6===5?0:[2,4,6,9,12,16][i%6]+Math.floor(rnd()*3);
+    const put=(r,c,t)=>{if(r>=0&&r<8&&c>=0&&c<8&&!tiles[r+','+c])tiles[r+','+c]=t;};
+    if(k>=4){const rr=3+Math.floor(rnd()*2);for(let c=0;c<8;c++)put(rr,c,'road');}
+    for(let n=0;n<k;n++){
+      const t=TY[Math.floor(rnd()*TY.length)];
+      const rr=Math.floor(rnd()*8),cc=Math.floor(rnd()*8);
+      if(t==='tower'&&k<12)continue;
+      put(rr,cc,t==='school'&&k<9?'house':t);
+    }
+    return {no:'demo'+i,nick,seed:nick,opened:k>0||i%6!==5,count:Object.keys(tiles).length,tiles:i%6===5?undefined:tiles};
+  });
+}
 function citizenList(){
-  return roster().map(s=>{const l=landOf(s.no);return {no:s.no,nick:s.nick,seed:s.seed||s.nick,opened:!!l,count:l?count(tilesOf(s.no)):0};});
+  if(S.demo)return demoCitizens();
+  return roster().map(s=>{const l=landOf(s.no);return {no:s.no,nick:s.nick,seed:s.seed||s.nick,opened:!!l,count:l?count(tilesOf(s.no)):0,tiles:l?tilesOf(s.no):undefined};});
 }
 function worldView(){
   const st=S.world;
-  return '<div class="head"><div><h2>세계지도</h2><p>수업 대륙에 우리 반 시민의 집이 모여 있어요.</p></div></div><div class="worldslot" id="wslot">'+
+  return '<div class="head"><div><h2>세계지도</h2><p>'+(S.demo?'미리보기예요. 학생들이 재료로 집을 지으면 이렇게 나타나요.':'수업 대륙에 우리 반 시민의 땅이 모여 있어요.')+'</p></div>'+
+    '<button class="btn'+(S.demo?'':' primary')+'" data-act="demo">'+(S.demo?'실제 마을 보기':'✨ 미리보기: 학생들이 집을 지으면')+'</button></div><div class="worldslot" id="wslot">'+
     (st==='fail'?'<div class="center">이 기기에서는 3D 지도를 열 수 없어요. 도시 탭에서 땅을 볼 수 있어요.</div>':st==='ready'?'':'<div class="center">세계를 불러오는 중…</div>')+'</div>';
 }
 function syncWorld(){
@@ -757,6 +777,7 @@ $app.addEventListener('click',e=>{
   if(el.tagName==='INPUT'&&a==='sel'){S.sel[d.no]=el.checked;render(true);return;}
   if(el.tagName==='INPUT')return;
   switch(a){
+    case 'demo':S.demo=!S.demo;render(true);break;
     case 'tab':S.tab=d.tab;S.modal=null;if(S.tab==='land')S.celebrate=S.celebrate&&true;else S.celebrate=false;
       render(true);window.scrollTo(0,0);break;
     case 'enter':S.intro=true;try{sessionStorage.setItem('ereverse-intro','1');}catch(e){}render(true);break;
