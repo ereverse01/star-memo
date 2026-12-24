@@ -20,7 +20,7 @@ var EreverseCore = (function () {
     homes: { name: "집터", cols: ["no", "nick", "x", "z", "at"], labels: ["학번", "닉네임", "가로 위치(x)", "세로 위치(z)", "집터 정한 시각"] },
     lands: { name: "땅", cols: ["no", "nick", "tiles", "openedAt", "updatedAt"], labels: ["학번", "닉네임", "건물 배치(JSON)", "땅 받은 시각", "마지막 수정"] }
   };
-  var HOME_R = 92, HOME_GAP = 26; // 대륙 안쪽 반지름, 집터 사이 최소 거리(미터)
+  var HOME_R = 92, HOME_GAP = 26, TOWN_X = 40, TOWN_Z = -17, TOWN_KEEP = 54; // 대륙 안쪽 반지름, 집터 사이 최소 거리(미터)
   var LIM = { text: 3000, body: 5000, title: 100, note: 300 };
 
   function S(v) { return v == null ? "" : String(v); }
@@ -163,7 +163,7 @@ var EreverseCore = (function () {
       var ln = st.rows("lands").filter(function (l) { return S(l.no) === w.stu.no; })[0];
       if (!ln) return fail("noland");
       var hx = Math.round(N(req.x) * 10) / 10, hz = Math.round(N(req.z) * 10) / 10;
-      if (!isFinite(hx) || !isFinite(hz) || Math.hypot(hx, hz) > HOME_R) return fail("badspot");
+      if (!isFinite(hx) || !isFinite(hz) || Math.hypot(hx, hz) > HOME_R || Math.hypot(hx - TOWN_X, hz - TOWN_Z) < TOWN_KEEP) return fail("badspot");
       var clash = st.rows("homes").some(function (h) { return S(h.no) !== w.stu.no && Math.hypot(N(h.x) - hx, N(h.z) - hz) < HOME_GAP; });
       if (clash) return fail("spotTaken");
       st.put("homes", ["no"], { no: w.stu.no, nick: w.stu.nick, x: hx, z: hz, at: now });

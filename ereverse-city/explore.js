@@ -5,7 +5,7 @@ var EreverseExplore = (function () {
 "use strict";
 const coarse = matchMedia("(pointer: coarse)").matches, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HALF = 110, WATER = -0.3, EYE = 1.7, PLOT = 20, TILE = 2.4, GAP = 26, HOME_R = 92, BZ = 14;
-const Mo = EreverseModels, M = Mo.M, part = Mo.part, sm = Mo.sm;
+const Town = EreverseTown, Mo = EreverseModels, M = Mo.M, part = Mo.part, sm = Mo.sm;
 
 /* ---------- 지형 (모든 기기에서 똑같이 만들어지는 규칙) ---------- */
 function hash(i, j) { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -23,7 +23,7 @@ function baseH(x, z) {
   if (c > 0) h = h * (1 - c) - 2.2 * c;
   const pd = Math.hypot(x - 58, z - 48), c2 = 1 - smooth(10, 22, pd); if (c2 > 0) h = h * (1 - c2) - 2.6 * c2;
   const pd2 = Math.hypot(x + 62, z + 20), c3 = 1 - smooth(8, 16, pd2); if (c3 > 0) h = h * (1 - c3) - 2.4 * c3;
-  return h;
+  return Town.mod(x, z, h);
 }
 const forestness = (x, z) => smooth(0.5, 0.72, fbm(x * 0.018 + 20, z * 0.018 + 5));
 const flowerness = (x, z) => smooth(0.55, 0.7, fbm(x * 0.025 + 40, z * 0.025 + 11));
@@ -39,11 +39,13 @@ function plotBlend(x, z, h) {
 }
 function H(x, z) { return plotBlend(x, z, baseH(x, z)); }
 function walkH(x, z) {
-  const h = H(x, z), dz = Math.abs(z - BZ);
+  let h = H(x, z); const dk = Town.deckAt(x, z); if (dk) h = h + (Math.max(h, dk.y) - h) * dk.k;
+  const dz = Math.abs(z - BZ);
   if (dz < 2.4) { const k = (1 - smooth(11, 15, Math.abs(x - rc(BZ)))) * (1 - smooth(1.8, 2.4, dz)); if (k > 0) return h + (Math.max(h, DECK) - h) * k; }
   return h;
 }
 function placeCheck(x, z, others, meNo) {
+  if (Math.hypot(x - Town.TX, z - Town.TZ) < Town.HOME_KEEP) return { ok: false, why: "광장 마을 안에는 집을 지을 수 없어요. 들판에서 골라 주세요." };
   if (Math.hypot(x, z) > HOME_R) return { ok: false, why: "대륙 가장자리에는 집을 지을 수 없어요." };
   let lo = 1e9, hi = -1e9;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const h = baseH(x + i * 8, z + j * 8); lo = Math.min(lo, h); hi = Math.max(hi, h); }
@@ -54,6 +56,7 @@ function placeCheck(x, z, others, meNo) {
   return { ok: true, why: "집을 지을 수 있는 평평한 땅이에요!" };
 }
 function biomeName(x, z) {
+  if (Town.inTown(x, z, 46)) { let best = null, bd = 17; Town.POIS.forEach(p => { const w = Town.W(p.x, p.z), d = Math.hypot(w[0] - x, w[1] - z); if (d < bd) { bd = d; best = p; } }); return "광장 마을" + (best ? " · " + best.name + " 근처" : ""); }
   const h = baseH(x, z);
   if (h < WATER) return Math.hypot(x - 58, z - 48) < 24 || Math.hypot(x + 62, z + 20) < 18 ? "호수" : "강";
   if (h > 26) return "산 정상";
@@ -83,7 +86,7 @@ let terrain, tgeo, baseCol, baseY, water, waterTex, sunLight, fogBase = new THRE
 let homesGroup = null, sceneryMeshes = null, mm = null;
 let px = -30, pz = 45, py = 0, yaw = 0, pitch = -0.05, bob = 0, walkTo = null;
 let canBuild = false, meNo = null, pending = 0, selected = null, mode = "split", lastT = 0, mapDirty = true;
-let treeDots = [], lastSig = "";
+let treeDots = [], lastSig = "", town = null;
 const keys = {}, joy = { x: 0, z: 0 }, updaters = [];
 const T3 = new THREE.Vector3(), clock0 = performance.now();
 
@@ -137,6 +140,8 @@ function build() {
   for (let i = -14; i <= 14; i += 1.2) br.add(mesh(new THREE.BoxGeometry(0.1, 0.02, 4.7), dark, i, 0.02, 0));
   scene.add(br);
 
+  town = Town.build(THREE, Mo, scene, { coarse }); updaters.push(t => town.update(t));
+
   /* 구름 */
   const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false }), clouds = [], r = rng(5);
   for (let i = 0; i < 22; i++) {
@@ -160,7 +165,7 @@ function mesh(geo, mat, x, y, z) { const m = new THREE.Mesh(geo, mat); m.positio
 function computeBase() {
   const p = tgeo.attributes.position, c = new THREE.Color(), cc = new THREE.Color();
   const grassA = new THREE.Color(0x76c250), grassB = new THREE.Color(0x58a845), forestC = new THREE.Color(0x3f8a3d), flowerC = new THREE.Color(0xa4d65e),
-    sandC = new THREE.Color(0xecd89c), bedC = new THREE.Color(0x8a9a6a), rockC = new THREE.Color(0x908a94), snowC = new THREE.Color(0xf6f8ff), dirtC = new THREE.Color(0xb59a6a);
+    sandC = new THREE.Color(0xecd89c), townGrass = new THREE.Color(0x8ad46c), bedC = new THREE.Color(0x8a9a6a), rockC = new THREE.Color(0x908a94), snowC = new THREE.Color(0xf6f8ff), dirtC = new THREE.Color(0xb59a6a);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = baseH(x, z); baseY[i] = h;
     const sl = Math.abs(baseH(x + 1.5, z) - h) + Math.abs(baseH(x, z + 1.5) - h);
@@ -171,6 +176,7 @@ function computeBase() {
     c.lerp(dirtC, smooth(0.55, 1.0, sl) * 0.6);
     const rk = Math.max(smooth(0.9, 1.5, sl), smooth(13, 20, h)); c.lerp(rockC, rk);
     c.lerp(snowC, smooth(27, 34, h));
+    { const dt = Math.hypot(x - Town.TX, z - Town.TZ); if (dt < 52 && h > WATER + 0.9) c.lerp(townGrass, 1 - smooth(40, 52, dt)); }
     const v = 0.94 + 0.1 * hash(Math.floor(x), Math.floor(z)); baseCol[i * 3] = c.r * v; baseCol[i * 3 + 1] = c.g * v; baseCol[i * 3 + 2] = c.b * v;
   }
 }
@@ -207,7 +213,8 @@ function scenery() {
   const blocked = (x, z) => {
     for (const h of homes) if (Math.abs(x - h.x) < PLOT / 2 + 4 && Math.abs(z - h.z) < PLOT / 2 + 4) return true;
     if (Math.abs(z - BZ) < 10 && Math.abs(x - rc(BZ)) < 22) return true;
-    return Math.hypot(x + 30, z - 45) < 11;
+    if (Town.inTown(x, z, 50)) return true;
+    return false;
   };
   let np = 0, nr = 0, nk = 0, nf = 0; treeDots = [];
   const put = (m, i, x, y, z, s, sy) => { q.setFromAxisAngle(up, r() * 6.28); ps.set(x, y, z); sc.set(s, sy || s, s); mtx.compose(ps, q, sc); m.setMatrixAt(i, mtx); };
@@ -322,7 +329,7 @@ window.addEventListener("keydown", e => { if (!running || /INPUT|TEXTAREA|SELECT
 window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
 function tryMove(nx, nz) {
-  if (Math.hypot(nx, nz) > 104) return false;
+  if (Math.hypot(nx, nz) > 104 || Town.blocked(nx, nz)) return false;
   const h = walkH(nx, nz); if (h < -0.95) return false;
   const d = Math.hypot(nx - px, nz - pz) || 1; if ((h - walkH(px, pz)) / d > 1.2) return false;
   px = nx; pz = nz; return true;
@@ -410,6 +417,13 @@ function mapDraw() {
   const X = x => ox + x * k, Z = z => oz + z * k;
   /* 다리 */
   c.fillStyle = "#b98a52"; c.fillRect(X(rc(BZ) - 15), Z(BZ - 2.4), 30 * k, 4.8 * k);
+  /* 광장 마을 */
+  { const tx = Town.TX, tz = Town.TZ, R = (r, col) => { c.fillStyle = col; c.fillRect(X(tx + r[0]), Z(tz + r[1]), (r[2] - r[0]) * k, (r[3] - r[1]) * k); };
+    Town.ZONES.forEach(zn => R(zn.r, zn.c)); Town.ROADS.forEach(r => { const ns = r[2] - r[0] < 20; R(ns ? [r[0] - 3, r[1], r[2] + 3, r[3]] : [r[0], r[1] - 3, r[2], r[3] + 3], "#e1dccd"); });
+    Town.ROADS.forEach(r => R(r, "#9aa0a8")); R([-13, -13, 13, 13], "#e9dcbf");
+    Town.BRIDGES.forEach(b => { c.fillStyle = "#b98a52"; c.fillRect(X(b.x - b.len / 2), Z(b.z - b.wid / 2), b.len * k, b.wid * k); });
+    if (mm.k > 2.2) Town.BUILDINGS.forEach(b => { const sw = b.face === "+x" || b.face === "-x", w = sw ? b.d : b.w, d = sw ? b.w : b.d; c.fillStyle = "#" + b.wall.toString(16).padStart(6, "0"); c.fillRect(X(tx + b.x - w / 2), Z(tz + b.z - d / 2), w * k, d * k); c.strokeStyle = "#" + b.roof.toString(16).padStart(6, "0"); c.lineWidth = 2 * dpr; c.strokeRect(X(tx + b.x - w / 2), Z(tz + b.z - d / 2), w * k, d * k); });
+    if (mm.k > 1.0) { c.font = "700 " + Math.min(15, 9 + mm.k) * dpr + "px 'Noto Sans KR',sans-serif"; c.textAlign = "center"; c.lineWidth = 3 * dpr; Town.POIS.forEach(p => { const sx = X(tx + p.x), sy = Z(tz + p.z); c.strokeStyle = "rgba(255,255,255,.95)"; c.fillStyle = "#2b3350"; c.strokeText(p.icon + p.name, sx, sy); c.fillText(p.icon + p.name, sx, sy); }); if (mm.k > 3.5) Town.BUILDINGS.forEach(b => { if (Town.POIS.some(p => p.name === b.name)) return; const sx = X(tx + b.x), sy = Z(tz + b.z); c.strokeStyle = "rgba(255,255,255,.95)"; c.fillStyle = "#2b3350"; c.strokeText(b.icon + b.name, sx, sy); c.fillText(b.icon + b.name, sx, sy); }); } }
   /* 나무 점 (확대했을 때) */
   if (mm.k > 3.2) { treeDots.forEach(t => { const sx = X(t[0]), sy = Z(t[1]); if (sx < -8 || sy < -8 || sx > W + 8 || sy > Hh + 8) return; c.fillStyle = t[2] ? "#6fbf6a" : "#4f9f5f"; c.beginPath(); c.arc(sx, sy, Math.max(1.5, 2.2 * k * 0.5 / dpr * dpr), 0, 6.283); c.fill(); }); }
   /* 집 */
@@ -477,7 +491,9 @@ const CSS = `
 .ex-card button.g{background:#2fb84a;color:#fff}
 .ex-card button:disabled{opacity:.45;cursor:default}
 .ex-card .x{position:absolute;right:10px;top:8px;padding:4px 10px;background:transparent;font-size:18px;color:#8a92ab}
-.ex-legend{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.88);border-radius:12px;padding:6px 10px;font-size:12px;color:#3a4260;pointer-events:none}
+.ex-poi{position:absolute;left:10px;right:64px;top:10px;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.ex-poi::-webkit-scrollbar{display:none}
+.ex-poi button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.94);color:#2b3350;font:700 13px inherit;cursor:pointer;box-shadow:0 1px 5px rgba(20,30,70,.22)}
 `;
 function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -491,7 +507,7 @@ function makeDom() {
   ui.tag = el("div", "ex-tag", ""); view.appendChild(ui.tag);
   const btn = (txt, cls, label, fn) => { const b = el("button", "ex-b " + cls, txt); b.title = label; b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; };
   const col = el("div", "ex-zoom"); col.style.top = "12px";
-  col.append(btn("✕", "", "세계지도로 돌아가기", () => opts.onExit && opts.onExit()), btn("🏠", "", "내 집으로 이동", () => { if (!goHome()) say("아직 내 집터가 없어요. 지도에서 빈 땅을 눌러 보세요."); }), btn("⤢", "", "크게 보기", () => setMode(mode === "view" ? "split" : "view")));
+  col.append(btn("✕", "", "세계지도로 돌아가기", () => opts.onExit && opts.onExit()), btn("🏠", "", "내 집으로 이동", () => { if (!goHome()) say("아직 내 집터가 없어요. 지도에서 빈 땅을 눌러 보세요."); }), btn("🏛", "", "광장 마을로 이동", () => { const w = Town.W(0, 31); teleport(w[0], w[1], { x: Town.TX, z: Town.TZ - 10 }); }), btn("⤢", "", "크게 보기", () => setMode(mode === "view" ? "split" : "view")));
   if (host.requestFullscreen) col.append(btn("⛶", "", "전체화면", () => { if (document.fullscreenElement) document.exitFullscreen(); else host.requestFullscreen().catch(() => {}); }));
   view.appendChild(col); ui.homeBtn = col.children[1];
   ui.joy = el("div", "ex-joy", '<div class="ex-knob"></div>'); ui.knob = ui.joy.firstChild; view.appendChild(ui.joy);
@@ -501,7 +517,9 @@ function makeDom() {
   const zc = el("div", "ex-zoom");
   zc.append(btn("＋", "light", "확대", () => zoomAt(mm.k * 1.6, centerPt())), btn("－", "light", "축소", () => zoomAt(mm.k / 1.6, centerPt())), btn("◎", "light", "내 위치", () => { mm.follow = true; mm.k = Math.max(mm.k, 3); mapDirty = true; }), btn("⤢", "light", "지도 크게 보기", () => setMode(mode === "map" ? "split" : "map")));
   map.appendChild(zc);
-  ui.legend = el("div", "ex-legend", "지도를 줌아웃해서 가고 싶은 곳을 누르세요"); map.appendChild(ui.legend);
+  ui.legend = el("div", "ex-poi"); map.appendChild(ui.legend);
+  Town.POIS.forEach(p => { const b = el("button", "", p.icon + " " + p.name); b.addEventListener("click", () => { const w = Town.W(p.x, p.z); setSel({ x: w[0], z: w[1], poi: p }); mm.follow = false; mm.cx = w[0]; mm.cz = w[1]; mm.k = Math.max(mm.k, 5); mapDirty = true; }); ui.legend.appendChild(b); });
+  const hb = el("button", "", "🏠 내 집"); hb.addEventListener("click", () => { const m = homes.find(h => h.mine); if (m) { setSel({ home: m }); mm.follow = false; mm.cx = m.x; mm.cz = m.z; mm.k = Math.max(mm.k, 4); mapDirty = true; } else say("아직 내 집터가 없어요."); }); ui.legend.appendChild(hb);
   ui.card = el("div", "ex-card"); map.appendChild(ui.card);
   ui.card.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; const a = b.dataset.a;
@@ -529,7 +547,7 @@ function renderCard() {
       (!demo() ? '<button data-a="open">자세히 보기</button>' : '') + (h.mine && opts.onBuild ? '<button class="g" data-a="build">🏗 건물 짓기</button>' : '') + "</div>";
     return;
   }
-  const bn = biomeName(selected.x, selected.z), deep = baseH(selected.x, selected.z) < WATER - 0.2;
+  const bn = selected.poi ? selected.poi.icon + " " + selected.poi.name : biomeName(selected.x, selected.z), deep = baseH(selected.x, selected.z) < WATER - 0.2;
   let extra = "", acts = '<button class="p" data-a="tp"' + (deep ? " disabled" : "") + '>📍 순간이동</button><button data-a="walk"' + (deep ? " disabled" : "") + ">🚶 걸어가기</button>";
   if (canBuild) {
     const ck = placeCheck(selected.x, selected.z, homes, meNo), mine = homes.some(h => h.mine);
@@ -580,8 +598,7 @@ return {
     makeDom(); ui.view.insertBefore(renderer.domElement, ui.view.firstChild);
     build(); built = true; wireView(); mapInit(); mm.k = mapMinK() * 1.4;
     scenery(); buildHomes();
-    for (const c of [[-30, 45], [-20, 40], [0, 50], [20, 30], [-40, 20]]) if (walkH(c[0], c[1]) > 0.2) { px = c[0]; pz = c[1]; break; }
-    yaw = Math.atan2(-(0 - px), -(-10 - pz)); py = walkH(px, pz) + EYE;
+    { const sp = Town.W(0, 37); px = sp[0]; pz = sp[1]; yaw = 0; pitch = 0.02; py = walkH(px, pz) + EYE; mm.cx = px; mm.cz = pz; }
     new ResizeObserver(resize).observe(host); new ResizeObserver(resize).observe(ui.view); resize(); renderCard(); updateTag();
     return true;
   },

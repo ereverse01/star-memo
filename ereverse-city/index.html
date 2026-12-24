@@ -764,6 +764,7 @@ async function ensureExplore(){
   try{
     if(!window.THREE)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
     if(!window.EreverseModels)await loadScript('models.js');
+    if(!window.EreverseTown)await loadScript('town.js');
     if(!window.EreverseExplore)await loadScript('explore.js');
     exploreHost=document.createElement('div');exploreHost.className='exhost';
     S.explore=window.EreverseExplore.mount(exploreHost,{
