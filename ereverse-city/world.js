@@ -12,7 +12,7 @@ const WORK_SPOTS = [[-2.75, 0.75], [-1.4, 2.05], [0.05, 1.45], [2.75, 0.15]];
 const COLS = 6, GX = 1.2, GZ = 1.2;
 
 let host, renderer, scene, camera, controls, world, ro;
-let built = false, running = false, raf = 0, onPick = null;
+let built = false, running = false, raf = 0, onPick = null, onEnter = null;
 let HOUSE, TREE, ship, shipIre, updateShip = null, shipGoTo = null, pauseShift = null, bubble = null, pausedAt = 0;
 const say = { text: "", until: 0 };
 let citizens = [], sig = "", cityGroup = null, hover = null, tip, labelEls = {}, frameN = 0;
@@ -513,7 +513,8 @@ function rebuildCity() {
 function ui() {
   const labels = document.createElement("div"); labels.className = "wlabels"; host.appendChild(labels);
   Object.keys(CONT).forEach(id => {
-    const b = document.createElement("div"); b.className = "wtag " + id;
+    const b = document.createElement(id === "class" ? "button" : "div"); b.className = "wtag " + id;
+    if (id === "class") { b.type = "button"; b.setAttribute("aria-label", "수업 대륙: 마을로 들어가기"); b.addEventListener("click", enter); }
     const t = document.createElement("b"); t.textContent = CONT[id].name; const s = document.createElement("span"); s.textContent = CONT[id].sub;
     b.append(t, s); labels.appendChild(b); labelEls[id] = b;
   });
@@ -522,10 +523,10 @@ function ui() {
   const bar = document.createElement("div"); bar.className = "wbar";
   [["all", "전체 보기"], ["class", "수업 대륙"], ["work", "업무 대륙"]].forEach(([k, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "wbtn"; b.textContent = label;
-    b.addEventListener("click", () => { focus(k); if (k !== "all" && shipGoTo) shipGoTo(k); }); bar.appendChild(b);
+    b.addEventListener("click", () => { if (k === "class") return enter(); focus(k); if (k !== "all" && shipGoTo) shipGoTo(k); }); bar.appendChild(b);
   });
   host.appendChild(bar);
-  const hint = document.createElement("div"); hint.className = "whint"; hint.textContent = "끌어서 돌리고, 모아서 확대해 보세요. 집을 누르면 그 시민의 땅이 열려요. 우주선의 이레도 눌러 보세요.";
+  const hint = document.createElement("div"); hint.className = "whint"; hint.textContent = "수업 대륙을 누르면 마을로 들어가요. 가까이 확대해서 집을 누르면 그 시민의 땅이 열려요. 우주선의 이레도 눌러 보세요.";
   host.appendChild(hint);
 }
 
@@ -539,14 +540,19 @@ function focus(k) {
 
 /* ---------- 선택과 말풍선 ---------- */
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+const NEAR = 20; // 카메라가 이보다 가까울 때만 집을 하나씩 고른다. 멀리서는 대륙 전체가 마을 입구다.
+function enter() { tip.hidden = true; if (onEnter) onEnter(); }
+/* 누른 곳: 가까이서 집 → { no }, 수업 대륙 → { enter: true }, 그 밖 → null */
 function pickAt(ev) {
-  if (!cityGroup) return null;
   const r = renderer.domElement.getBoundingClientRect();
   mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hits = ray.intersectObjects(cityGroup.children, true);
-  for (const h of hits) { let o = h.object; while (o && !o.userData.no) o = o.parent; if (o) return o.userData.no; }
-  return null;
+  if (cityGroup && camera.position.distanceTo(controls.target) < NEAR) {
+    for (const h of ray.intersectObjects(cityGroup.children, true)) { let o = h.object; while (o && !o.userData.no) o = o.parent; if (o) return { no: o.userData.no }; }
+  }
+  const first = ray.intersectObjects([contGroups.work, contGroups.class, cityGroup].filter(Boolean), true).find(h => h.point.y > SEA);
+  let o = first && first.object; while (o && o !== contGroups.class && o !== cityGroup) o = o.parent;
+  return o ? { enter: true } : null;
 }
 function wire() {
   const el = renderer.domElement;
@@ -559,17 +565,17 @@ function wire() {
     const r = renderer.domElement.getBoundingClientRect();
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
     if (ship && ray.intersectObject(ship, true).length) { say.text = "안녕! 나는 이레야. 같이 도시를 둘러볼래?"; say.until = performance.now() + 4000; return; }
-    const no = pickAt(e); if (no && onPick) onPick(no);
+    const hit = pickAt(e); if (!hit) return; if (hit.enter) enter(); else if (onPick) onPick(hit.no);
   });
   el.addEventListener("pointermove", e => {
     if (pend || e.buttons) return; pend = true;
     requestAnimationFrame(() => {
       pend = false;
-      const no = pickAt(e);
-      hover = no; el.style.cursor = no ? "pointer" : "grab";
-      if (no) {
+      const hit = pickAt(e), no = hit && hit.no;
+      hover = no || null; el.style.cursor = hit ? "pointer" : "grab";
+      if (hit) {
         const c = citizens.find(x => x.no === no);
-        tip.textContent = c ? c.nick + (c.opened ? " · 건물 " + c.count + "채" : " · 아직 빈 땅") : "";
+        tip.textContent = hit.enter ? "마을로 들어가기" : c ? c.nick + (c.opened ? " · 건물 " + c.count + "채" : " · 아직 빈 땅") : "";
         const r = host.getBoundingClientRect(); tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 14) + "px"; tip.hidden = false;
       } else tip.hidden = true;
     });
@@ -612,9 +618,9 @@ function resize() {
 
 window.EreverseWorld = {
   /* host: 3D 화면을 담는 요소. 처음 한 번만 만들어 지고 이후 다른 곳으로 옮겨도 된다. */
-  mount(el, pick) {
+  mount(el, pick, enterVillage) {
     if (built) return true;
-    host = el; onPick = pick;
+    host = el; onPick = pick; onEnter = enterVillage;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); } catch (e) { return false; }
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
